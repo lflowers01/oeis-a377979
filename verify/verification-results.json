@@ -1,0 +1,187 @@
+{
+  "generated_utc": "2026-12-14T02:49:21.759145+00:00",
+  "script": "check_a377979.py",
+  "parameters": {
+    "n_s": 2000,
+    "n_r": 600,
+    "selftest": true
+  },
+  "positive_verification": {
+    "target": "oeis:a377979",
+    "overall_pass": true,
+    "checks_passed": 14,
+    "checks_total": 14,
+    "elapsed_seconds": 6.729,
+    "checks": {
+      "check_01_oeis_prefix_66": {
+        "pass": true,
+        "n_s": 2000,
+        "nonzero_count_upto_n_s": 102,
+        "s_0": 1,
+        "s_1": -2,
+        "matched_published_terms": 66,
+        "table1_84_cells_exact": true,
+        "table1_series_checked": 6,
+        "table1_degree_range": "0..13",
+        "table1_cells_checked": 84
+      },
+      "check_02_step1_pentagonal_bisection_S": {
+        "pass": true,
+        "unbisected_deg_max": 1200,
+        "bilateral_theta_deg_max": 2000
+      },
+      "check_03_qbinom_and_quintuple_products": {
+        "pass": true,
+        "qbinom_verified_n_range": "0..10",
+        "quintuple_deg_max": 600
+      },
+      "check_04_mod48_square_disjointness": {
+        "pass": true,
+        "collisions_found": {
+          "1": [
+            [
+              "QD",
+              0,
+              7
+            ],
+            [
+              "QC",
+              0,
+              5
+            ]
+          ]
+        }
+      },
+      "check_05_conjecture1_bounded_coeffs": {
+        "pass": true,
+        "bad_degrees": []
+      },
+      "check_06_conjecture2_sign_cycle": {
+        "pass": true,
+        "checked_nonzero_terms_from_q3": 100,
+        "mismatches": []
+      },
+      "check_07_conjecture3_eight_quadratics": {
+        "pass": true,
+        "checked_terms": 102,
+        "mismatches": []
+      },
+      "check_08_conjecture4_rational_ogf": {
+        "pass": true,
+        "verified_through_x_power": 102
+      },
+      "check_09_conjecture5_false_theta_support": {
+        "pass": true,
+        "n_r": 600,
+        "support_size_upto_n_r": 55,
+        "r_0": 1,
+        "r_1": 0
+      },
+      "check_10_strengthening_R_closed_form_and_alternation": {
+        "pass": true,
+        "decomp_2_minus_R10_plus_qR11_exact": true,
+        "signed_false_theta_exact": true,
+        "strict_alternating_signs_from_q3": true
+      },
+      "check_11_master_identity_II_and_fine_false_theta": {
+        "pass": true,
+        "deg_w": 600
+      },
+      "check_12_parametric_odd_vs_even_exponent_law": {
+        "pass": true,
+        "verified_k_range": "0..5",
+        "deg_max": 250,
+        "k_le_3_unit_coeffs_upto_deg_max": true,
+        "r90_coeff_67": 2,
+        "r90_earliest_non_unit_on_prefix_upto_deg_max": [
+          67,
+          2
+        ],
+        "r90_non_unit_terms_upto_deg_max": [
+          [
+            67,
+            2
+          ],
+          [
+            92,
+            -2
+          ],
+          [
+            109,
+            -2
+          ],
+          [
+            115,
+            2
+          ],
+          [
+            134,
+            2
+          ],
+          [
+            169,
+            -2
+          ],
+          [
+            192,
+            -2
+          ],
+          [
+            200,
+            2
+          ],
+          [
+            225,
+            2
+          ]
+        ],
+        "r110_earliest_non_unit_on_prefix_upto_deg_max": [
+          77,
+          2
+        ],
+        "r110_non_unit_count_upto_deg_max": 42,
+        "r110_max_abs_upto_deg_max": 2,
+        "r20_deg_max": 400,
+        "r20_coeff_6": 2,
+        "r20_earliest_non_unit_on_prefix_upto_deg400": [
+          6,
+          2
+        ],
+        "max_abs_R20_upto_deg60": 556,
+        "r20_coeff_400": 1552050243,
+        "max_abs_R20_upto_deg400": 1552050243
+      },
+      "check_13_companion_R31_closed_form": {
+        "pass": true,
+        "deg_max": 599,
+        "nonzero_count": 55
+      },
+      "check_14_p3_boundary_and_rational_locks": {
+        "pass": true,
+        "r1_poly_at_n0": 1,
+        "actual_a1": 0,
+        "table1_main_series_slice_match": true
+      }
+    }
+  },
+  "perturbation_controls": {
+    "all_perturbations_rejected": true,
+    "rejected_count": 13,
+    "controls_total": 13,
+    "controls": {
+      "ctrl_01_drop_1_minus_q_prefactor": true,
+      "ctrl_02_omit_d_ne_1_exclusion": true,
+      "ctrl_03_wrong_sign_cycle_plus_minus_minus_plus": true,
+      "ctrl_04_drop_n_ge_1_guard_on_a_8n_plus_1": true,
+      "ctrl_05_perturb_quadratic_constant_r6": true,
+      "ctrl_06_perturb_ogf_numerator": true,
+      "ctrl_07_omit_backslash_1_in_support": true,
+      "ctrl_08_replace_q3n_with_q2n_in_R": true,
+      "ctrl_09_wrong_plus_plus_minus_minus_signs_for_R": true,
+      "ctrl_10_perturb_bilateral_theta_sign": true,
+      "ctrl_11_perturb_master_ii_factor_sign": true,
+      "ctrl_12_perturb_mod48_discriminant_shift": true,
+      "ctrl_13_falsely_claim_k4_stays_in_unit_set": true
+    }
+  }
+}

@@ -1,0 +1,30 @@
+cff-version: 1.2.0
+message: "If you use this formalization or paper, please cite it as below."
+title: "Peter Bala's Partial-Euler and False-Theta Conjectures for OEIS A377979"
+type: software
+version: "1.0.0"
+date-released: "2026-12-13"
+license: "Apache-2.0"
+repository-code: "https://github.com/lflowers01/oeis-a377979"
+authors:
+  - family-names: "Flowers"
+    given-names: "Lucas Daniel"
+    affiliation: "Purdue University"
+keywords:
+  - "partial Euler products"
+  - "false theta series"
+  - "pentagonal number theorem"
+  - "q-series"
+  - "formal power series"
+  - "OEIS A377979"
+  - "Lean 4"
+  - "Mathlib"
+preferred-citation:
+  type: article
+  title: "Peter Bala's Partial-Euler and False-Theta Conjectures for OEIS A377979"
+  authors:
+    - family-names: "Flowers"
+      given-names: "Lucas Daniel"
+  year: 2026
+  url: "https://github.com/lflowers01/oeis-a377979"
+  notes: "Co-released in paper/oeis-a377979.pdf inside this repository snapshot (staged locally for public GitHub release at https://github.com/lflowers01/oeis-a377979 at the submitted commit SHA prior to Palomar intake)."

@@ -1,0 +1,720 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/99c678e569c7c4c0772db297c5ddd5e4c9b6322e/schema/v0.4.schema.json
+version: "v0.4"
+
+project:
+  name: "Peter Bala's Partial-Euler and False-Theta Conjectures for OEIS A377979"
+  description: >-
+    In December 2024 and January 2025, Peter Bala introduced OEIS A377979 as the 1-based sorted
+    sequence a(1) < a(2) < a(3) < ... (0, 1, 3, 4, 6, 8, 11, 13, 18, 20, ...) of exponents with
+    nonzero coefficients in the partial-Euler power series
+    S(q) = (1 - q) * sum_{n >= 0} q^(2n(n+1)) * prod_{k >= 2n+1} (1 - q^k) and recorded five
+    conjectures (with no earlier proof identified in our stated search): (1) [q^1] S(q) = -2 (in
+    the example expansion) and [q^d] S(q) in {-1, 0, 1} for all d != 1; (2) periodic
+    + + - - + + - - ... signs starting at q^3 (n >= 3); (3) an eventually period-8
+    quasi-polynomial formula (n >= 2, i.e., n >= 1 on 8n + 1 and n >= 0 on 8n + 2 .. 8n + 8)
+    across eight modulo-8 quadratics referencing OEIS A244806, A033577, and A033578; (4) the
+    rational ordinary generating function
+    x^2(x^8 - x^7 - 2x^6 + 3x^5 + 2x^4 - 2x^3 - x^2 + 2x + 1)/((1 + x)^2(1 - x)^3(1 + x^4)); and
+    (5) support agreement away from q^1 with the false-theta series
+    R(q) = sum_{n >= 0} q^(3n) / prod_{k = 1}^{2n} (1 + q^k). This Lean 4 (v4.36.0, Mathlib
+    v4.36.0) formalization in PowerSeries Z proves 12 comparator-selected declarations: formal
+    well-posedness (Multipliable convergence and single-valued existence in Z[[q]] for U(q), the
+    enumerator a, and the two-parameter family R_{a, eps}(q)); all five Bala conjectures on OEIS
+    A377979; the bilateral modulo-48 theta identity for S(q) (via finite Rothe polynomials and
+    evalNegHom (pentagonalSeries Z)) and square-discriminant characterization 48d + 1 = x^2 or
+    48d - 23 = y^2 (d != 1); global {-1, 0, 1} coefficients, strict + - + - sign alternation from
+    q^3, and a branch-signed bilateral false-theta decomposition for R(q) (via internal Lean
+    identity R(q) = 2 - R_{1,0}(q) + q * R_{1,1}(q)); {-1, 0, 1} coefficients and shifted
+    discriminant support for the odd-denominator companion R_{3,1}(q) (via internal Lean identity
+    q * R_{3,1}(q) = R_{1,0}(q) - R_{1,1}(q)); a four-part parametric theorem proving global
+    {-1, 0, 1} coefficients for 0 <= k <= 3, witness [q^67] R_{9,0}(q) = 2 at k = 4, uniform
+    -2^k <= [q^d] R_{2k+1, 0}(q) <= 2^k tail bounds for d > k^2 / 2, and witness
+    [q^6] R_{2,0}(q) = 2 at a = 2; and 22 initial-value checks. Classical Rogers (1917), Jackson
+    (1928), Watson (1929), Slater (1951/1952), Fine (1988), Warnaar (2003), Mc Laughlin-Sills-Zimmer
+    (2008), and Berndt-Kim-Yee (2010) precedents, Bala's Jan 19, 2025 OEIS A143062 formula, and
+    sister Lean 4 formalizations of OEIS A268539 and A154293 in lefttosolve2/open-math-agents are
+    credited with no priority claimed.
+  authors:
+    - "Lucas Daniel Flowers"
+  responsible_maintainers:
+    - "Lucas Daniel Flowers"
+  license: "Apache-2.0"
+
+classification:
+  arxiv:
+    - "math.NT"
+    - "math.CO"
+  msc2020:
+    - "11P84"
+    - "05A30"
+    - "11F27"
+    - "33D15"
+    - "13F25"
+    - "68V20"
+
+sources:
+  - title: "Sequence A377979 in The On-Line Encyclopedia of Integer Sequences"
+    authors:
+      - "Peter Bala"
+    contributors:
+      - name: "N. J. A. Sloane"
+        role: "author of cross-referenced OEIS A033577, A033578, and A268539"
+      - name: "Robert G. Wilson v"
+        role: "author of cross-referenced OEIS A244806"
+      - name: "Vincenzo Librandi"
+        role: "author of cross-referenced OEIS A152749"
+      - name: "Michael Somos"
+        role: "author of cross-referenced OEIS A204221 and related pentagonal false-theta entry OEIS A143062"
+      - name: "Vladimir Joseph Stephan Orlovsky"
+        role: "author of auxiliary sister sequence OEIS A154293"
+    id: "https://github.com/oeis/oeisdata/blob/21abb8ec2c2a8cb56f476f8920dcee872cfe4f7f/seq/A377/A377979.seq"
+    type: "web discussion"
+    location: "Defining partial-Euler series and five conjectures across COMMENT, FORMULA, and EXAMPLE lines in seq/A377/A377979.seq (blob 41a63275b172cc7b8c9cd3bdfee87fba5136eaf3 in oeis/oeisdata@21abb8ec2c2a8cb56f476f8920dcee872cfe4f7f; live entry https://oeis.org/A377979 authored 2024-12-16, false-theta comment added 2025-01-21, retrieved 2026-12-13 at revision = 19, 2025-01-29T22:31:11-05:00)"
+    relationship: "formalizes"
+    author_endorsement: "not-contacted"
+    note: >-
+      Original problem source of S(q) = (1 - q) * sum_{n >= 0} q^(2n(n+1)) * prod_{k >= 2n+1}
+      (1 - q^k) and all five open conjectures recorded by Peter Bala (Dec 16, 2024 and Jan 21,
+      2025; no earlier proof identified in the stated search), cross-referencing OEIS A033577,
+      A033578, A244806, A152749, A204221, and A268539. Short numerical integer-prefix fixtures in
+      verify/check_a377979.py carry a local source and CC BY-SA 4.0 license notice crediting The
+      OEIS Foundation Inc. (https://oeis.org/wiki/The_OEIS_End-User_License_Agreement) and this
+      pinned snapshot without redistributing OEIS prose; literal-vs-adapted source nuances (the
+      -2q example term and away-from-q^1 support wording) and formal well-posedness and companion
+      additions established in this work are detailed in fidelity.divergences.
+  - title: "Peter Bala's Partial-Euler and False-Theta Conjectures for OEIS A377979"
+    authors:
+      - "Lucas Daniel Flowers"
+    id: "paper/oeis-a377979.pdf"
+    type: "paper"
+    location: "paper/oeis-a377979.pdf (LaTeX source paper/oeis-a377979.tex; Unicode Markdown twin paper/oeis-a377979.md): companion mathematical exposition, proofs, and verification tables"
+    relationship: "other"
+    author_endorsement: "participated"
+    note: >-
+      Co-released companion account inside this repository snapshot (December 2026; not a prior
+      external publication, while the pinned OEIS A377979 entry above is preserved as the
+      original problem source), staged for public GitHub release at
+      https://github.com/lflowers01/oeis-a377979 at the submitted commit SHA prior to Palomar
+      intake. Documents the 12 comparator-selected declarations, unselected supporting modules
+      under A377979/, and standalone exact-arithmetic checks in verify/check_a377979.py.
+  - title: "Sequence A143062 in The On-Line Encyclopedia of Integer Sequences"
+    authors:
+      - "Michael Somos"
+    contributors:
+      - name: "Peter Bala"
+        role: "author of Jan 19, 2025 conjectural k = 1 g.f. formula and Feb 4, 2021 / Dec 19, 2024 g.f. comments"
+      - name: "Joerg Arndt"
+        role: "contributor of Fine partition-difference formulas"
+    id: "https://github.com/oeis/oeisdata/blob/21abb8ec2c2a8cb56f476f8920dcee872cfe4f7f/seq/A143/A143062.seq"
+    type: "web discussion"
+    location: "FORMULA line by Peter Bala (Jan 19, 2025) in seq/A143/A143062.seq (blob f397a8f4915518361e8426d31be17538f97cc81f, revision = 50, 2025-02-01T00:49:40-05:00 in oeis/oeisdata@21abb8ec2c2a8cb56f476f8920dcee872cfe4f7f; live entry https://oeis.org/A143062)"
+    relationship: "adapts"
+    author_endorsement: "not-contacted"
+    note: >-
+      Records Fine's pentagonal false-theta series G_0(x) = sum_{k >= 0} x^((3k^2+k)/2) *
+      (1 - x^(2k+1)) together with Peter Bala's Jan 19, 2025 conjectural generating function
+      (1/(1 + x)) * (2 - sum_{n >= 0} (-1)^n * x^(3n) / prod_{k = 1..n} (1 + x^(2k))), which is
+      the exact k = 1 instance (2 - G_1(X) = (1 + X) * G_0(X)) of the odd-parameter recurrence
+      G_k(X) = 2 - (1 + X^(2k-1)) * G_{k-1}(X) proved formally in unselected
+      A377979/FalseTheta.lean (gSeries_succ) and verified computationally in
+      verify/check_a377979.py (Check 11).
+  - title: "On Two Theorems of Combinatory Analysis and Some Allied Identities"
+    authors:
+      - "Leonard James Rogers"
+    id: "https://doi.org/10.1112/plms/s2-16.1.315"
+    type: "paper"
+    location: "Proceedings of the London Mathematical Society s2-16, no. 1 (1917), 315-336"
+    relationship: "background"
+    author_endorsement: "n/a"
+    note: >-
+      Classical foundational source for false-theta and Rogers-Ramanujan-type q-series
+      transformations underlying pentagonal false-theta identities.
+  - title: "Examples of a Generalization of Euler's Transformation for Power Series"
+    authors:
+      - "Frank Hilton Jackson"
+    id: "Jackson 1928, Messenger of Mathematics 57, 169-187"
+    type: "paper"
+    location: "Messenger of Mathematics 57 (1928), 169-187, p. 170"
+    relationship: "background"
+    author_endorsement: "n/a"
+    note: >-
+      Classical antecedent (p. 170, fifth equation) to the modulo-16 Rogers-Ramanujan-type
+      product identity later cataloged as Slater (1952) identities #39 and #83 only, whose
+      (q^8; q^8)_inf Euler-product multiple at Q = q^8 gives the leading quintuple-product summand
+      J_1(q) cross-checked in verify/check_a377979.py.
+  - title: "Theorems Stated by Ramanujan (VII): Theorems on Continued Fractions"
+    authors:
+      - "George Neville Watson"
+    id: "https://doi.org/10.1112/jlms/s1-4.1.39"
+    type: "paper"
+    location: "Journal of the London Mathematical Society s1-4, no. 1 (1929), 39-48"
+    relationship: "background"
+    author_endorsement: "n/a"
+    note: >-
+      Gives a classical published proof of the quintuple product identity (without exclusive
+      origin; see M. D. Hirschhorn, J. Austral. Math. Soc. Ser. A 44 (1988), 42-45,
+      https://doi.org/10.1017/S1446788700031359, for historical background on independent
+      formulations), underlying the Q = q^8 decomposition S(q) = J_1(q) + J_2(q) cross-checked
+      computationally in verify/check_a377979.py and bypassed in Lean via Rothe's finite Cauchy
+      polynomial and pentagonalSeries Z.
+  - title: "Further Identities of the Rogers-Ramanujan Type"
+    authors:
+      - "Lucy Joan Slater"
+    id: "https://doi.org/10.1112/plms/s2-54.2.147"
+    type: "paper"
+    location: "Proceedings of the London Mathematical Society s2-54, no. 2 (1952), 147-167, identities #39/#83 and #38/#86 (together with Slater's 1951 companion paper on Rogers's transformations of infinite series, Proc. London Math. Soc. s2-53, no. 6 (1951), 460-475, https://doi.org/10.1112/plms/s2-53.6.460)"
+    relationship: "background"
+    author_endorsement: "n/a"
+    note: >-
+      Classical Bailey-pair transformations (1951) and compendium of 130 Rogers-Ramanujan-Slater
+      identities (1952): multiplying the Q = q^8 specializations of Slater's #39/#83 (antecedent
+      in Jackson 1928) and #38/#86 products by the Euler product (q^8; q^8)_inf gives J_1(q) and
+      -q^(-1) * J_2(q) (with the latter entering S(q) multiplied by -q) in verify/check_a377979.py;
+      our Lean proof of S(q) bypasses Bailey tables via Rothe's finite Cauchy polynomial and
+      Mathlib's pentagonalSeries.
+  - title: "Basic Hypergeometric Series and Applications"
+    authors:
+      - "Nathan J. Fine"
+    id: "https://doi.org/10.1090/surv/027"
+    type: "book"
+    location: "Mathematical Surveys and Monographs, Vol. 27, American Mathematical Society, Providence, RI, 1988, Sections 9 and 14 (ISBN 0-8218-1524-5)"
+    relationship: "adapts"
+    author_endorsement: "n/a"
+    note: >-
+      Classical treatment of Rogers-Fine transformations and the pentagonal false-theta series
+      G_0(X) = sum_{j >= 0} X^(j(3j+1)/2) * (1 - X^(2j+1)) (OEIS A143062), adapted over
+      PowerSeries Z in A377979/FalseTheta.lean for the odd-exponent recurrence
+      G_k(X) = 2 - (1 + X^(2k-1)) * G_{k-1}(X) with no priority claimed on G_0(X).
+  - title: "Partial Theta Functions. I. Beyond the Lost Notebook"
+    authors:
+      - "S. Ole Warnaar"
+    id: "https://doi.org/10.1112/s002461150201403x"
+    type: "paper"
+    location: "Proceedings of the London Mathematical Society (3) 87, no. 2 (2003), 363-395 (see also Warnaar, Indagationes Mathematicae 14, no. 3-4 (2003), 571-588, https://doi.org/10.1016/s0019-3577(03)90061-9)"
+    relationship: "background"
+    author_endorsement: "not-contacted"
+    note: >-
+      Classical background on partial and false-theta q-series transformations and Bailey-lemma
+      extensions.
+  - title: "Rogers-Ramanujan-Slater Type Identities"
+    authors:
+      - "James Mc Laughlin"
+      - "Andrew V. Sills"
+      - "Peter Zimmer"
+    id: "https://doi.org/10.37236/36"
+    type: "paper"
+    location: "Electronic Journal of Combinatorics, Dynamic Survey DS15 (2008), 1-59, Equation (S.38), p. 16"
+    relationship: "background"
+    author_endorsement: "not-contacted"
+    note: >-
+      Classical survey recording in Equation (S.38) the partial-Euler identity for sister sequence
+      OEIS A268539 (cited by Peter Bala on A268539, Dec 30, 2024; distinct from the signed
+      positive-denominator false-theta expansion of R_{1,1}(q)); no priority is claimed on A268539.
+  - title: "Ramanujan's lost notebook: Combinatorial proofs of identities associated with Heine's transformation or partial theta functions"
+    authors:
+      - "Bruce C. Berndt"
+      - "Byungchan Kim"
+      - "Ae Ja Yee"
+    id: "https://doi.org/10.1016/j.jcta.2009.07.005"
+    type: "paper"
+    location: "Journal of Combinatorial Theory, Series A 117, no. 7 (2010), 957-973, Theorem 3.2"
+    relationship: "adapts"
+    author_endorsement: "not-contacted"
+    note: >-
+      Classical source proving the quadratic false-theta expansion of the auxiliary sister series
+      R_{1,0}(q) = sum_{n >= 0} q^n / (-q; q)_{2n} (OEIS A154293), adapted directly in
+      PowerSeries Z alongside R_{1,1}(q) (OEIS A268539) inside unselected A377979/FalseTheta.lean
+      to establish the internal identities R(q) = 2 - R_{1,0}(q) + q * R_{1,1}(q) and
+      q * R_{3,1}(q) = R_{1,0}(q) - R_{1,1}(q).
+  - title: "Systematisches Lehrbuch der Arithmetik"
+    authors:
+      - "Heinrich August Rothe"
+    id: "Rothe 1811, Zweyter Theil, J. A. Barth, Leipzig"
+    type: "book"
+    location: "Zweyter Theil, Vorrede, pp. xxix-xxx (1811)"
+    relationship: "adapts"
+    author_endorsement: "n/a"
+    note: >-
+      Classical finite q-binomial Cauchy polynomial identity specialized at (Q = X^2, z = X^3)
+      in unselected A377979/PartialEuler.lean.
+  - title: "Special Functions"
+    authors:
+      - "George E. Andrews"
+      - "Richard Askey"
+      - "Ranjan Roy"
+    id: "Andrews, Askey, and Roy 1999, Cambridge University Press"
+    type: "book"
+    location: "Cambridge University Press, 1999, p. 591, Exercises 6(c)-(d)"
+    relationship: "background"
+    author_endorsement: "not-contacted"
+    note: >-
+      Textbook source cited by Peter Bala on sister partial-Euler sequences OEIS A204221 and
+      OEIS A379212.
+
+related_formalizations:
+  - id: "https://github.com/leanprover-community/mathlib4/blob/fc4f59e577feb1a4956671bc04ac18aaaf8cd842/Mathlib/Combinatorics/Enumerative/Pentagonal/PowerSeries.lean"
+    relationship: "builds-on"
+    note: >-
+      Pinned leanprover-community/mathlib4 v4.36.0 module Pentagonal.PowerSeries by Weiyi Wang
+      (commit fc4f59e577feb1a4956671bc04ac18aaaf8cd842, alongside Pentagonal/Basic.lean and
+      RingTheory/PowerSeries/PiTopology.lean; general library reference: The mathlib Community,
+      CPP 2020, https://doi.org/10.1145/3372885.3373824), imported by Challenge.lean and
+      A377979/PartialEuler.lean for pentagonalSeries Z and
+      PowerSeries.WithPiTopology.hasProd_one_sub_X_pow Z.
+  - id: "https://github.com/lefttosolve2/open-math-agents/blob/f68f59b28932ddf5916b36e9e8d6786e6d0f88b1/proofs/oeis-a268539.lean"
+    relationship: "independent"
+    note: >-
+      Merged Lean 4 proof in lefttosolve2/open-math-agents (blob
+      e3814f993d3a57d211845ee079d47687c043c22f, merged in PR #68494 at
+      51ee4dc3e5047076eefffebf22c57bda98d382ec and updated in merged PR #147521 at
+      5989660650c8bb6b64f51b3931ac2ecd414acc0a) proving [X^k] R_{1,1}(X) != 0 <-> IsSquare
+      (48*k + 25) over PowerSeries Q for sister sequence OEIS A268539; our A377979/FalseTheta.lean
+      proves signed quadratic expansions directly in PowerSeries Z, shares no code with
+      open-math-agents, and claims no priority on A268539.
+  - id: "https://github.com/lefttosolve2/open-math-agents/blob/f68f59b28932ddf5916b36e9e8d6786e6d0f88b1/proofs/oeis-a154293.lean"
+    relationship: "independent"
+    note: >-
+      Merged Lean 4 proof in lefttosolve2/open-math-agents (blob
+      ad888570a921a74c004416c0dadb01de0fc65173, merged in PR #13223 at
+      b24ead82f94d2d3841626a4721a3ffa9f7d051f3 alongside open competing statement PR #13197)
+      proving Omar E. Pol's sequence relation 2 * a(n) = A193828(n - 1) and R. J. Mathar's
+      rational generating function for OEIS A154293 (it does not formalize the false-theta series
+      R_{1,0}(q) or its signed quadratic expansion); our PowerSeries Z development shares no code
+      with open-math-agents and claims no priority on A154293.
+  - id: "https://github.com/AxiomMath/RogersRamanujan/blob/dd2ad2fe532b84a189812a30e3d3aec15a87eb60/RogersRamanujan/NumberTheory/QTheory/Bailey.lean"
+    relationship: "independent"
+    note: >-
+      Pinned Lean 4 formalization by Kenny Lau, Seewoo Lee, and Ken Ono (commit
+      dd2ad2fe532b84a189812a30e3d3aec15a87eb60, preprint https://arxiv.org/abs/2607.01544v3,
+      including QTheory/BinomialTheorem.lean, QTheory/Bailey.lean, QTheory/Pentagonal.lean, and
+      QTheory/JacobiTripleProduct/Basic.lean); this repository shares no code with
+      RogersRamanujan.
+  - id: "https://github.com/tomdif/RamanujanLean/blob/f80eda88cfdc573ab50c1ccb0c67d41796da489c/RamanujanTau/ALQuint.lean"
+    relationship: "independent"
+    note: >-
+      Pinned Lean 4 formalization (commit f80eda88cfdc573ab50c1ccb0c67d41796da489c, alongside
+      RamanujanTau/ALJacobi.lean, RamanujanTau/ALTheta.lean, and MockTheta5Bailey*.lean);
+      independent of this formal PowerSeries Z development.
+  - id: "https://isa-afp.org/release/afp-Pentagonal_Number_Theorem-2026-10-26.tar.gz"
+    relationship: "independent"
+    note: >-
+      Dated Isabelle/HOL Archive of Formal Proofs release archive for Pentagonal_Number_Theorem
+      (release 2026-10-26; entry https://www.isa-afp.org/entries/Pentagonal_Number_Theorem.html),
+      formalizing Euler's pentagonal number theorem.
+  - id: "https://isa-afp.org/release/afp-Rogers_Ramanujan-2026-10-26.tar.gz"
+    relationship: "independent"
+    note: >-
+      Dated Isabelle/HOL Archive of Formal Proofs release archive for Rogers_Ramanujan (release
+      2026-10-26; entry https://www.isa-afp.org/entries/Rogers_Ramanujan.html), formalizing the
+      Rogers-Ramanujan identities.
+  - id: "https://isa-afp.org/release/afp-Theta_Functions-2026-10-26.tar.gz"
+    relationship: "independent"
+    note: >-
+      Dated Isabelle/HOL Archive of Formal Proofs release archive for Theta_Functions (release
+      2026-10-26; entry https://www.isa-afp.org/entries/Theta_Functions.html), formalizing
+      Ramanujan's general theta function and Jacobi theta product identities.
+  - id: "https://isa-afp.org/release/afp-Combinatorial_Q_Analogues-2026-10-26.tar.gz"
+    relationship: "independent"
+    note: >-
+      Dated Isabelle/HOL Archive of Formal Proofs release archive for Combinatorial_Q_Analogues
+      (release 2026-10-26; entry
+      https://www.isa-afp.org/entries/Combinatorial_Q_Analogues.html), formalizing q-Pochhammer
+      symbols and Gaussian q-binomial identities.
+  - id: "https://isa-afp.org/release/afp-Euler_Partition-2026-10-26.tar.gz"
+    relationship: "independent"
+    note: >-
+      Dated Isabelle/HOL Archive of Formal Proofs release archive for Euler_Partition (release
+      2026-10-26; entry https://www.isa-afp.org/entries/Euler_Partition.html), formalizing
+      Euler's partition theorem.
+
+status:
+  scope: >-
+    comparator.json selects 12 declarations in Challenge.lean against Solution.lean (verified
+    via lean_gate.py and leanchecker: zero sorry, zero native_decide, standard axioms propext,
+    Classical.choice, and Quot.sound exclusively): partial_euler_exists_unique,
+    enumerator_and_false_theta_exists_unique, all five Peter Bala conjectures on OEIS A377979
+    (bala_conjecture_1_bounded_coeffs, bala_conjecture_2_sign_cycle,
+    bala_conjecture_3_quasi_polynomial, bala_conjecture_4_rational_ogf,
+    bala_conjecture_5_false_theta_support), bala_partial_euler_bilateral_theta_and_mod48,
+    bala_false_theta_exact_coeffs_and_alternating_signs, bala_false_theta_companion_r31
+    (selecting the {-1, 0, 1} range and shifted support IsMod48CompanionExponent (d + 1) of
+    R_{3,1}), parametric_odd_false_theta_dichotomy (proving the unit range for 0 <= k <= 3,
+    witness [q^67] R_{9,0} = 2, uniform +-2^k tail bound for d > k^2 / 2, and witness
+    [q^6] R_{2,0} = 2), and bala_a377979_initial_values (22 prefix and boundary checks).
+    Unselected supporting modules under A377979/ establish #1 (Multipliable tail products and
+    single-valued HasSum convergence of U(q)) prior to bisection, followed by the finite Rothe Cauchy
+    specialization and pentagonal bisection (PartialEuler.lean); modulo-48 square-completion arithmetic,
+    8-progression interleaving, and residue-by-residue OGF cancellation (Mod48Quadratics.lean);
+    false_theta_param_exists_unique, shifted q-Pochhammer unit recurrences (omegaSeries,
+    phiSeries), Rogers-Fine pentagonal reduction, parity bisection in PowerSeries Z for R_{1,0}
+    and R_{1,1}, the unselected internal Lean identities R(q) = 2 - R_{1,0}(q) + q * R_{1,1}(q)
+    and q * R_{3,1}(q) = R_{1,0}(q) - R_{1,1}(q), the odd-parameter recurrence gSeries_succ,
+    #10, and #11 including both witnesses [q^67] R_{9,0} = 2 and [q^6] R_{2,0} = 2 together with
+    k = 0 via Fine's series, k = 1 via the R(q) bound, and k = 2, 3 via finite d < 12 polynomial
+    truncation (fineTrunc4) and d >= 12 sparse pentagonal windows (FalseTheta.lean); kernel-checked
+    (decide) enumerator (0..18) and quadratic (-3..3) prefix locks, gap-vanishing lemmas, the #12
+    helper, and d = 1 / n = 0 boundary exception lemmas (Audit.lean); and declaration assembly
+    defining #2..#9 and #12 and re-exporting #1..#12 into Solution.lean (MainTheorems.lean).
+    Standalone exact-arithmetic checks in verify/check_a377979.py (zero floating-point operations
+    in all mathematical computations; time.perf_counter() used only for wall-clock timing) execute
+    14/14 positive checks at default n_s = 2000, n_r = 600 — including an explicit 84-cell Table 1
+    fixture assertion (0 <= d <= 13 across 6 series), Q = q^8 quintuple-product decomposition check
+    (deg <= 600), k in {0..5} parametric checks through d <= 250 (checking d = 67 as earliest
+    non-unit degree on 0 <= d <= 250 at k = 4), and finite-prefix R_{2,0} checks through d <= 400
+    (checking d = 6 as earliest non-unit degree on 0 <= d <= 400, max_{d <= 60} |[q^d] R_{2,0}| =
+    556, and [q^400] R_{2,0} = 1,552,050,243) — and reject 13/13 perturbation controls under
+    --selftest.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms:
+    - "propext"
+    - "Classical.choice"
+    - "Quot.sound"
+  main_results:
+    - declaration: "OeisA377979.partial_euler_exists_unique"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms:
+        - "propext"
+        - "Classical.choice"
+        - "Quot.sound"
+      comparator_config: "comparator.json"
+    - declaration: "OeisA377979.enumerator_and_false_theta_exists_unique"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms:
+        - "propext"
+        - "Classical.choice"
+        - "Quot.sound"
+      comparator_config: "comparator.json"
+    - declaration: "OeisA377979.bala_conjecture_1_bounded_coeffs"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms:
+        - "propext"
+        - "Classical.choice"
+        - "Quot.sound"
+      comparator_config: "comparator.json"
+    - declaration: "OeisA377979.bala_conjecture_2_sign_cycle"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms:
+        - "propext"
+        - "Classical.choice"
+        - "Quot.sound"
+      comparator_config: "comparator.json"
+    - declaration: "OeisA377979.bala_conjecture_3_quasi_polynomial"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms:
+        - "propext"
+        - "Classical.choice"
+        - "Quot.sound"
+      comparator_config: "comparator.json"
+    - declaration: "OeisA377979.bala_conjecture_4_rational_ogf"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms:
+        - "propext"
+        - "Classical.choice"
+        - "Quot.sound"
+      comparator_config: "comparator.json"
+    - declaration: "OeisA377979.bala_conjecture_5_false_theta_support"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms:
+        - "propext"
+        - "Classical.choice"
+        - "Quot.sound"
+      comparator_config: "comparator.json"
+    - declaration: "OeisA377979.bala_partial_euler_bilateral_theta_and_mod48"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms:
+        - "propext"
+        - "Classical.choice"
+        - "Quot.sound"
+      comparator_config: "comparator.json"
+    - declaration: "OeisA377979.bala_false_theta_exact_coeffs_and_alternating_signs"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms:
+        - "propext"
+        - "Classical.choice"
+        - "Quot.sound"
+      comparator_config: "comparator.json"
+    - declaration: "OeisA377979.bala_false_theta_companion_r31"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms:
+        - "propext"
+        - "Classical.choice"
+        - "Quot.sound"
+      comparator_config: "comparator.json"
+    - declaration: "OeisA377979.parametric_odd_false_theta_dichotomy"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms:
+        - "propext"
+        - "Classical.choice"
+        - "Quot.sound"
+      comparator_config: "comparator.json"
+    - declaration: "OeisA377979.bala_a377979_initial_values"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms:
+        - "propext"
+        - "Classical.choice"
+        - "Quot.sound"
+      comparator_config: "comparator.json"
+
+automation:
+  methods:
+    - method: "agent"
+      models:
+        - "gemini-4-carbon"
+      framework: "Google Antigravity (T3 Code)"
+      tool_setup: >-
+        Google Antigravity (gemini-4-carbon, Google DeepMind) running in T3 Code under the
+        direction of Lucas Daniel Flowers conducted candidate screening, literature and
+        code-forge prior-art sweeps, mathematical proof derivations, standalone Python
+        verification, Lean 4 (v4.36.0) blueprint and formalization, and manuscript and metadata
+        preparation.
+    - method: "agent"
+      models:
+        - "gemini-4-neon"
+      framework: "Google Antigravity (T3 Code)"
+      tool_setup: >-
+        Google Antigravity (gemini-4-neon, Google DeepMind) performed an independent
+        second-model read-only prior-art and scope audit across registries, OEIS, scholarly
+        indexes, Isabelle AFP, and GitHub.
+    - method: "agent"
+      models:
+        - "gpt-6.2-sol"
+      framework: "OpenAI Codex CLI"
+      tool_setup: >-
+        OpenAI Codex CLI (gpt-6.2-sol) completed independent Round 1 and Round 2 pre-submission
+        mathematical, formal-scope, and metadata editorial reviews across all 25 repository files,
+        the rendered PDF, Table 1, and the standalone verifier on the staged snapshot prior to
+        public release.
+  notes: >-
+    AI assistance was material across candidate screening, prior-art sweeps, proof
+    construction, standalone computational verification, Lean 4 formalization, manuscript and
+    metadata preparation (Google Antigravity gemini-4-carbon and gemini-4-neon), and two completed
+    rounds of pre-submission editorial review (OpenAI Codex CLI gpt-6.2-sol). Lucas Daniel Flowers
+    directed the research, set the verification gates, and takes full responsibility as the sole
+    human author and maintainer; no AI system is listed in project.authors or
+    project.responsible_maintainers.
+
+fidelity:
+  divergences: >-
+    (1) Literal OEIS A377979 wording vs. adapted formal statements: In pinned seq/A377/A377979.seq
+    (oeis/oeisdata@21abb8ec2c2a8cb56f476f8920dcee872cfe4f7f), Bala gives -2*q in the %e example
+    expansion (1 - 2*q + q^3 + q^4 - ...) and states Conjecture 1 in %C as "apart from the
+    coefficient of q, the coefficients of the series expansion (see below) belong to {-1, 0, 1}"
+    (d != 1), while his January 21, 2025 %C comment writes "It appears that the sequence terms
+    are the exponents in the expansion of Sum_{n >= 0} x^(3*n)/(Product_{k = 1..2*n} 1 + x^k) =
+    1 + x^3 - x^4 + x^6 - x^8 + x^11 - x^13 + - ...." — displaying 1 + x^3 - ... (no x^1 term) in
+    the example while describing the exponent lists as coincident without explicitly writing
+    \ {1} in prose. bala_conjecture_1_bounded_coeffs packages [q^1] S(q) = -2 from %e alongside
+    forall d != 1, [q^d] S(q) in {-1, 0, 1}, and bala_conjecture_5_false_theta_support records
+    the derived initial constants [q^0] R(q) = 1 and [q^1] R(q) = 0 together with the adapted
+    away-from-q^1 equivalence forall d != 1, ([q^d] R(q) != 0 <-> [q^d] S(q) != 0) (i.e.,
+    supp(R) = supp(S) \ {1}). In %F, Bala writes "a(n) is quasi-polynomial in n" followed by
+    a(8*n+1) = 12*n^2 + 5*n + 1 with explicit "for n >= 1" and a(8*n+2) .. a(8*n+8) (n >= 0), so
+    a(n) is an eventually period-8 quasi-polynomial (n >= 2, with exceptional initial term
+    a(1) = 0 != 1 at n = 0).
+    (2) Topological formal power-series well-posedness and companion additions: Bala writes S(q)
+    and R(x) as formal q-series and provides a truncated Maple script without stating topological
+    convergence theorems, the two-parameter family R_{a_step, eps}(q), or companion theorems.
+    Challenge.lean specifies tailEulerProd via infinite products tprod in
+    PowerSeries.WithPiTopology over Z, defines IsUnscaledPartialEulerSeries,
+    IsA377979Enumerator, and IsBalaFalseThetaParamSeries via HasSum and PowerSeries.invOfUnit
+    (using constantCoeff = 1 units directly in PowerSeries Z rather than PowerSeries Q), and
+    selects canonical witnesses via Classical.epsilon; partial_euler_exists_unique (#1),
+    enumerator_and_false_theta_exists_unique (#2), the bilateral theta and mod-48 discriminant
+    characterization (#8), the global {-1, 0, 1} range and + - + - alternation on R(q) (#9),
+    the R_{3,1}(q) companion (#10), the four-part parametric theorem (#11), and the 22-clause
+    initial-value bundle (#12) are formal well-posedness additions and mathematical strengthenings
+    established in this work.
+    (3) Intrinsic 1-based OEIS offset, guarded Nat subtraction, nonnegative quadratic casts, and
+    rational OGF formulation: OEIS A377979 has offset (1, 3) (a(1) = 0, a(2) = 1, a(3) = 3);
+    IsA377979Enumerator normalizes f 0 = 0 so sum_{n >= 1} a(n) x^n = sum_{n >= 0} a(n) x^n,
+    sign formulas guard n - 3 by 3 <= n, quadExpA..quadExpD cast nonnegative integer quadratics
+    via Int.toNat, and bala_conjecture_4_rational_ogf proves IsUnit ogfDenom alongside both
+    exponentOgfSeries * ogfDenom = ogfNumer and exponentOgfSeries = ogfNumer * u^(-1) in
+    PowerSeries Z.
+    (4) Comparator-selected boundaries vs. internal Lean helpers vs. finite computational checks:
+    comparator.json selects the 12 declarations in Challenge.lean, whereas
+    R(q) = 2 - R_{1,0}(q) + q * R_{1,1}(q) and q * R_{3,1}(q) = R_{1,0}(q) - R_{1,1}(q) are
+    unselected internal Lean identities in FalseTheta.lean (#10 selects only the {-1, 0, 1}
+    range and shifted support of R_{3,1}), and verify/check_a377979.py checks the 84-cell
+    Table 1 fixture (0 <= d <= 13), the Q = q^8 quintuple-product decomposition (deg <= 600),
+    k in {0..5} parametric profiles (0 <= d <= 250, including earliest non-unit d = 67 at k = 4),
+    and finite-prefix R_{2,0}(q) values (0 <= d <= 400, earliest non-unit d = 6,
+    max_{d <= 60} |[q^d] R_{2,0}| = 556, and [q^400] R_{2,0} = 1,552,050,243).
+
+review:
+  status: "agent-reviewed"
+  reviewers:
+    - "OpenAI Codex CLI (gpt-6.2-sol, Round 1 and Round 2 pre-submission mathematical, formal-scope, and metadata editorial reviews)"
+  notes: >-
+    (1) Second-provider pre-submission editorial reviews (completed 2026-12-13 on the staged
+    working tree prior to public GitHub push): OpenAI Codex CLI (gpt-6.2-sol) conducted two
+    read-only review rounds across all 25 working-tree files and the rendered PDF, independently
+    recomputing all 84 values in Table 1, reproducing 14/14 positive checks and 13/13 rejected
+    perturbations, and confirming zero hidden AI-detection instructions. Round 1 identified
+    manuscript proof fixes (4m + 1 pentagonal bisection factorization, signed modulo-24 residue
+    representatives, residue-by-residue OGF recurrence proof, (-X; X) denominators in the
+    Omega-to-Phi telescoping proof, and the k = 26 odd-degree counterexample [q^345101] R_{53,0} =
+    343711 > 343683 in Section 8), formal-scope alignment (scoping #11 to its four proved clauses,
+    qualifying d = 67 and d = 6 earliest-failure checks as finite prefix checks, assigning
+    witnesses and prefix locks across FalseTheta.lean, Audit.lean, and MainTheorems.lean, and
+    classifying R = 2 - R_{1,0} + q * R_{1,1} and q * R_{3,1} = R_{1,0} - R_{1,1} as internal Lean
+    identities), verifier fidelity (84-cell Table 1 fixture assertion and floating-point timing
+    qualification), and provenance updates (Bala's Jan 19, 2025 OEIS A143062 k = 1 formula,
+    Mc Laughlin-Sills-Zimmer Eq. S.38 scope, merged status of open-math-agents PR #147521 and
+    Pol/Mathar scope of PR #13223, literal A377979 divergences, and #1/#2 well-posedness
+    additions). Round 2 confirmed that the Round 1 bisection, OGF, telescoping, and k = 26
+    supremum repairs hold, and identified five remaining corrections: restoring the finite factor
+    prod_{r = M - m + 1}^M (1 - X^(2r)) in Proposition 3.1's finite Rothe identity before
+    stabilization at M = d + 1; aligning the Lean proof description (placing #1 convergence before
+    bisection, describing FalseTheta.lean's k = 0 Fine, k = 1 R-bound, and k = 2, 3 d < 12 /
+    d >= 12 split, restoring the direct Defs -> FalseTheta edge in Figure 1's import DAG, and
+    adding d > floor(k^2/2) in Table 4 row #11); distinguishing Lean #11 witnesses from Python
+    earliest-degree checks and 'infinitely many d' in Table 3 (escaping Markdown bars and
+    replacing 'blowup' descriptions in FalseTheta.lean and check_a377979.py); stating the
+    (q^8; q^8)_inf Euler-product and -q normalizations on Slater #39/#83 (Jackson 1928 antecedent
+    only) and #38/#86 without claiming exclusive origin for Watson's 1929 quintuple-product proof
+    (cf. Hirschhorn 1988); and crediting Weiyi Wang by name on Pentagonal.PowerSeries, omitting
+    unlinked local solver-account totals, recording Round 2 disposition, and aligning CITATION.cff
+    release metadata. All Round 1 and Round 2 items are incorporated in this staged revision.
+    (2) Internal production and prior-art self-checks (distinct from editorial review,
+    2026-12-13/14): Google Antigravity (gemini-4-carbon) executed Lean v4.36.0 kernel replay
+    (lean_gate.py and leanchecker across all 12 selected declarations with zero warnings and
+    standard axioms) and verify/check_a377979.py (14/14 positive checks, 13/13 perturbation
+    controls), while Google Antigravity (gemini-4-neon) conducted a read-only prior-art audit
+    across OEIS, Palomar, lean-proof-index, formal-conjectures, open-math-agents, math0,
+    trureturing, agentic-conjectures, GitHub, GitLab, arXiv, Crossref, DataCite, Zenodo,
+    MathOverflow/MathSE, and Isabelle AFP (2026-10-26 release).
+    (3) Human peer review and coverage boundary: No external human peer review has taken place
+    yet; private repositories, unindexed pages, works under peer review, and rate-limited
+    endpoints (Codeberg and Exa free-tier HTTP 429) cannot be ruled out, and no priority claim
+    is made.
+
+alignment:
+  namespace: "OeisA377979"
+  statements:
+    - source: >-
+        Formal well-posedness addition in this work formalizing Peter Bala's defining series
+        S(q) = (1 - q) * sum_{n >= 0} q^(2n(n+1)) * prod_{k >= 2n+1} (1 - q^k) in OEIS A377979
+        (Dec 16, 2024): Multipliable convergence of every tail Euler product prod_{k >= 2n+1}
+        (1 - q^k) and single-valued existence in Z[[q]] of U(q) = sum_{n >= 0} q^(2n(n+1)) *
+        prod_{k >= 2n+1} (1 - q^k) (not stated as a topological theorem in OEIS A377979).
+      lean: "OeisA377979.partial_euler_exists_unique"
+      module: "Solution"
+      status: "proved"
+    - source: >-
+        Formal well-posedness addition and two-parameter extension in this work (extending
+        Bala's 1-based exponent sequence a(n) and R(x) = R_{3,0}(x) in OEIS A377979, Dec 16,
+        2024 / Jan 21, 2025): single-valued existence of the sorted nonzero-exponent enumerator
+        a : N -> N (normalized by a(0) = 0) of S(q) and of R_{a, eps}(q) in Z[[q]] for every
+        a >= 1 and eps >= 0.
+      lean: "OeisA377979.enumerator_and_false_theta_exists_unique"
+      module: "Solution"
+      status: "proved"
+    - source: >-
+        Conjecture 1 and %e example coefficient recorded by Peter Bala in OEIS A377979 (Dec 16,
+        2024; no earlier proof identified in the stated search): [q^1] S(q) = -2, and for every
+        d != 1, [q^d] S(q) in {-1, 0, 1}.
+      lean: "OeisA377979.bala_conjecture_1_bounded_coeffs"
+      module: "Solution"
+      status: "proved"
+    - source: >-
+        Conjecture 2 recorded by Peter Bala in OEIS A377979 (Dec 16, 2024; no earlier proof
+        identified in the stated search): starting at q^3 (n >= 3), the nonzero coefficients
+        [q^(a(n))] S(q) follow the periodic sign cycle + + - - + + - - ....
+      lean: "OeisA377979.bala_conjecture_2_sign_cycle"
+      module: "Solution"
+      status: "proved"
+    - source: >-
+        Conjecture 3 recorded by Peter Bala in OEIS A377979 (Dec 16, 2024; no earlier proof
+        identified in the stated search): eventually period-8 quasi-polynomial (n >= 2, i.e.,
+        n >= 1 on 8n + 1 and n >= 0 on 8n + 2 .. 8n + 8), proving a(8n + 1) = 12n^2 + 5n + 1
+        (n >= 1, A244806(n + 1)) and a(8n + 2) .. a(8n + 8) for all n >= 0 (including A033577(n)
+        and A033578(n + 1)).
+      lean: "OeisA377979.bala_conjecture_3_quasi_polynomial"
+      module: "Solution"
+      status: "proved"
+    - source: >-
+        Conjecture 4 recorded by Peter Bala in OEIS A377979 (Dec 16, 2024; no earlier proof
+        identified in the stated search): rational ordinary generating function
+        sum_{n >= 1} a(n) x^n = ogfNumer / ogfDenom in Z[[x]].
+      lean: "OeisA377979.bala_conjecture_4_rational_ogf"
+      module: "Solution"
+      status: "proved"
+    - source: >-
+        Adapted formalization of Conjecture 5 recorded by Peter Bala in OEIS A377979 (Jan 21,
+        2025; no earlier proof identified in the stated search), making explicit the away-from-q^1
+        exclusion and initial constants implicit in 1 + x^3 - x^4 + ...: [q^0] R(q) = 1,
+        [q^1] R(q) = 0, and for all d != 1, [q^d] R(q) != 0 <-> [q^d] S(q) != 0.
+      lean: "OeisA377979.bala_conjecture_5_false_theta_support"
+      module: "Solution"
+      status: "proved"
+    - source: >-
+        Result of this work on OEIS A377979: bilateral modulo-48 theta decomposition
+        S(q) = sum_{m in Z} (q^(12m^2+m) + q^(12m^2+11m+3) - q^(12m^2+5m+1) - q^(12m^2+7m+1))
+        and square-discriminant characterization 48d + 1 = x^2 or 48d - 23 = y^2 for d != 1.
+      lean: "OeisA377979.bala_partial_euler_bilateral_theta_and_mod48"
+      module: "Solution"
+      status: "proved"
+    - source: >-
+        Strengthening 1 proved in this work on Bala's false-theta series R(q): [q^d] R(q) in
+        {-1, 0, 1} for every d >= 0, strict sign alternation [q^(a(n))] R(q) = (-1)^(n+1)
+        (+ - + - ...) for all n >= 3, and branch-signed bilateral false-theta HasSum
+        decomposition.
+      lean: "OeisA377979.bala_false_theta_exact_coeffs_and_alternating_signs"
+      module: "Solution"
+      status: "proved"
+    - source: >-
+        Strengthening 2 proved in this work: odd-denominator companion
+        R_{3,1}(q) = sum_{n >= 0} q^(3n) / prod_{k = 1}^{2n+1} (1 + q^k) has coefficients in
+        {-1, 0, 1} across all d >= 0 and shifted modulo-48 support IsMod48CompanionExponent
+        (d + 1) (derived via unselected internal identity q * R_{3,1}(q) = R_{1,0}(q) - R_{1,1}(q)).
+      lean: "OeisA377979.bala_false_theta_companion_r31"
+      module: "Solution"
+      status: "proved"
+    - source: >-
+        Strengthening 3 (four-part parametric theorem) proved in this work: (i) for 0 <= k <= 3
+        (a in {1, 3, 5, 7}), R_{2k+1, 0}(q) has coefficients in {-1, 0, 1} for all d >= 0;
+        (ii) at k = 4 (a = 9), witness [q^67] R_{9,0}(q) = 2; (iii) for every k >= 0 and
+        d > k^2 / 2, -2^k <= [q^d] R_{2k+1, 0}(q) <= 2^k; and (iv) at even step a = 2, witness
+        [q^6] R_{2,0}(q) = 2.
+      lean: "OeisA377979.parametric_odd_false_theta_dichotomy"
+      module: "Solution"
+      status: "proved"
+    - source: >-
+        Addition in this work — 22 concrete initial-value and boundary checks on OEIS A377979:
+        a(1)..a(10) and coefficients at d in {0, 1, 2, 3, 4, 6} for both S(q) and R(q).
+      lean: "OeisA377979.bala_a377979_initial_values"
+      module: "Solution"
+      status: "proved"
+
+acknowledgements: >-
+  Mathlib (The mathlib Community, CPP 2020, and leanprover-community/mathlib4 v4.36.0 module
+  Pentagonal.PowerSeries by Weiyi Wang); Peter Bala (OEIS A377979, A379212, Jan 19, 2025
+  conjectural k = 1 formula on A143062, and comments on A268539, A154293, and A204221), N. J. A.
+  Sloane (OEIS A033577, A033578, A268539), Robert G. Wilson v (OEIS A244806), Vincenzo Librandi
+  (OEIS A152749), Michael Somos (OEIS A204221, A143062), Joerg Arndt (OEIS A143062), Vladimir
+  Joseph Stephan Orlovsky (OEIS A154293), and The OEIS Foundation Inc.
+  (https://oeis.org/wiki/The_OEIS_End-User_License_Agreement); classical q-series and false-theta
+  work by H. A. Rothe (1811), L. J. Rogers (1917), F. H. Jackson (1928), G. N. Watson (1929),
+  L. J. Slater (1951/1952, identities #39/#83 and #38/#86), N. J. Fine (1988), G. E. Andrews,
+  R. Askey, and R. Roy (1999), S. O. Warnaar (2003), J. Mc Laughlin, A. V. Sills, and P. Zimmer
+  (2008, Eq. S.38), and B. C. Berndt, B. Kim, and A. J. Yee (2010); external formalizations in
+  lefttosolve2/open-math-agents (proofs/oeis-a268539.lean merged PRs #68494 and #147521, and
+  proofs/oeis-a154293.lean merged PR #13223 on Pol/Mathar formulas alongside open PR #13197),
+  Kenny Lau, Seewoo Lee, and Ken Ono (AxiomMath/RogersRamanujan), tomdif/RamanujanLean, and the
+  Isabelle/HOL Archive of Formal Proofs (Pentagonal_Number_Theorem, Rogers_Ramanujan,
+  Theta_Functions, Combinatorial_Q_Analogues, Euler_Partition); Google Antigravity
+  (gemini-4-carbon and gemini-4-neon, Google DeepMind); and OpenAI Codex CLI (gpt-6.2-sol).

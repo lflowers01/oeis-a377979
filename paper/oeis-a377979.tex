@@ -1,0 +1,683 @@
+\documentclass[11pt,reqno]{amsart}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[protrusion=true,expansion=false]{microtype}
+\usepackage[margin=1.1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\usepackage[colorlinks=true,linkcolor=blue!55!black,urlcolor=blue!55!black,citecolor=blue!55!black]{hyperref}
+\def\UrlBreaks{\do\/\do-\do\_\do\0\do\1\do\2\do\3\do\4\do\5\do\6\do\7\do\8\do\9\do\a\do\b\do\c\do\d\do\e\do\f}
+\Urlmuskip=0mu plus 2mu\relax
+\hypersetup{
+  pdftitle={Peter Bala's Partial-Euler and False-Theta Conjectures for OEIS A377979},
+  pdfauthor={Lucas Daniel Flowers},
+  pdfkeywords={Partial Euler products, false-theta series, pentagonal number theorem, modulo-48 quadratic forms, OEIS A377979, Lean 4, formal verification}
+}
+\emergencystretch=3em
+\allowdisplaybreaks
+\raggedbottom
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\llbracket}{\mathopen{[\![}}
+\newcommand{\rrbracket}{\mathclose{]\!]}}
+
+\title[Peter Bala's Conjectures for OEIS A377979]{Peter Bala's Partial-Euler and False-Theta Conjectures for OEIS A377979}
+\author{Lucas Daniel Flowers}
+\address{Purdue University, West Lafayette, IN, USA}
+\email{flower58@purdue.edu}
+\thanks{AI assistance: Google Antigravity (\texttt{gemini-4-carbon}, \texttt{gemini-4-neon}) assisted with prior-art audits, derivations, Python checks, Lean~4 formalization, and drafting, and OpenAI Codex CLI (\texttt{gpt-6.2-sol}) completed two rounds of pre-submission editorial review under the author's direction and sole responsibility; see Section~\ref{sec:ai}.}
+\subjclass[2020]{Primary 11P84; Secondary 05A30, 11F27, 33D15, 13F25, 68V20}
+\keywords{Partial Euler products, false-theta series, pentagonal number theorem, modulo-$48$ quadratic forms, OEIS A377979, Lean 4, formal verification}
+\date{December 13, 2026}
+
+\begin{document}
+
+\begin{abstract}
+In December 2024 and January 2025, Peter Bala introduced OEIS A377979 as the $1$-based increasing sequence $a(1) < a(2) < a(3) < \dots$ ($0, 1, 3, 4, 6, 8, 11, 13, 18, 20, \dots$) of exponents with nonzero coefficients in the partial-Euler formal power series $S(q) = (1 - q)\sum_{n \ge 0} q^{2n(n+1)}\prod_{k \ge 2n+1}(1 - q^k) \in \mathbb{Z}\llbracket q \rrbracket$ and recorded five conjectures on bounded $\{-1, 0, 1\}$ coefficients away from $[q^1]S(q) = -2$, periodic $+ + - -$ signs from $q^3$, an eventually period-$8$ quasi-polynomial for $a(n)$ ($n \ge 2$, via eight modulo-$8$ quadratic formulas for $a(8n+r)$), a rational generating function, and support agreement away from $q^1$ with the false-theta series $R(q) = \sum_{n \ge 0} q^{3n}/\prod_{k=1}^{2n}(1 + q^k)$. Working directly in $\mathbb{Z}\llbracket q \rrbracket$, we prove all five conjectures (with no earlier proof identified in our search) together with three structural strengthenings. Specializing Rothe's finite Cauchy polynomial at $(X^2, X^3)$ and bisecting Euler's pentagonal series gives a bilateral modulo-$48$ theta expansion for $S(q)$ without Laurent series or Watson's quintuple product, reducing cross-branch collisions to $X^2 - Y^2 = 24$ at $d = 1$. Decomposing $R(q) = 2 - R_{1,0}(q) + q R_{1,1}(q)$ over $\mathbb{Z}\llbracket q \rrbracket$ proves $[q^d]R(q) \in \{-1, 0, 1\}$ for all $d \ge 0$ and strict $+ - + -$ sign alternation from $q^3$, determines the odd-denominator companion $R_{3,1}(q)$, and establishes a four-part odd-versus-even exponent dichotomy for $R_{a,0}(q)$ ($\{-1, 0, 1\}$ globally for $a \in \{1, 3, 5, 7\}$, $[q^{67}]R_{9,0}(q) = 2$, $\pm 2^k$ tail bounds for all $a = 2k + 1$, and $[q^6]R_{2,0}(q) = 2$), formalized in Lean~4 (\texttt{v4.36.0}).
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}\label{sec:intro}
+\enlargethispage{-\baselineskip}
+
+In the formal power-series ring $\mathbb{Z}\llbracket q \rrbracket$, consider the unscaled partial-Euler sum and its $(1 - q)$-scaled companion introduced by Peter Bala~\cite{Bala377979}:
+\begin{equation}\label{eq:def-s}
+  U(q) := \sum_{n=0}^{\infty} q^{2n(n+1)} \prod_{k=2n+1}^{\infty} (1 - q^k), \qquad S(q) := (1 - q)\,U(q) \in \mathbb{Z}\llbracket q \rrbracket.
+\end{equation}
+Expanding $S(q)$ gives sparse coefficients concentrated along quadratic exponents:
+\[
+  S(q) = 1 - 2q + q^3 + q^4 - q^6 - q^8 + q^{11} + q^{13} - q^{18} - q^{20} + q^{26} + q^{29} - \cdots.
+\]
+Let $a : \mathbb{N} \to \mathbb{N}$ (normalized at index $0$ by $a(0) = 0$) denote the $1$-based strictly increasing enumeration of the support $\operatorname{supp}(S) := \{d \in \mathbb{N} : [q^d]S(q) \neq 0\}$, so that $a(1) = 0$, $a(2) = 1$, $a(3) = 3$, $a(4) = 4$, $a(5) = 6$, $a(6) = 8$, $a(7) = 11$, $a(8) = 13$, $a(9) = 18$, $a(10) = 20, \dots$ is OEIS A377979~\cite{Bala377979}. More generally, for integers $a_{\mathrm{step}} \ge 1$ and $\varepsilon \ge 0$, define the parametric false-theta family in $\mathbb{Z}\llbracket q \rrbracket$:
+\begin{equation}\label{eq:def-r-param}
+  R_{a_{\mathrm{step}},\,\varepsilon}(q) := \sum_{n=0}^{\infty} \frac{q^{a_{\mathrm{step}} n}}{\prod_{k=1}^{2n+\varepsilon} (1 + q^k)}, \qquad R(q) := R_{3,0}(q), \qquad R_{3,1}(q) := \sum_{n=0}^{\infty} \frac{q^{3n}}{\prod_{k=1}^{2n+1} (1 + q^k)}.
+\end{equation}
+
+On December~16, 2024 and January~21, 2025, Bala~\cite{Bala377979} recorded five conjectures on OEIS A377979 (all standing explicitly conjectural at current \texttt{revision = 19}; see Section~\ref{sec:related}):
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2.2em]
+  \item \textbf{Bounded Coefficients Conjecture:} $[q^1]S(q) = -2$, and $[q^d]S(q) \in \{-1, 0, 1\}$ for every $d \neq 1$.
+  \item \textbf{Periodic Sign-Cycle Conjecture:} Starting at $q^3$ ($n \ge 3$), the nonzero coefficients $[q^{a(n)}]S(q)$ follow the $4$-periodic sign cycle $+ + - - + + - - \cdots$.
+  \item \textbf{Eventually Period-$8$ Quasi-Polynomial Conjecture:} The sequence $a(n)$ is an eventually period-$8$ quasi-polynomial (for $n \ge 2$), satisfying $a(8n + 1) = 12n^2 + 5n + 1$ for all $n \ge 1$ (OEIS A244806~\cite{LibrandiWilson}, whereas $a(1) = 0 \neq 1$ at $n = 0$), and for all $n \ge 0$:
+  \begin{align*}
+    a(8n + 2) &= 12n^2 + 7n + 1, & a(8n + 3) &= 12n^2 + 11n + 3, & a(8n + 4) &= 12n^2 + 13n + 4, \\
+    a(8n + 5) &= 12n^2 + 17n + 6, & a(8n + 6) &= 12n^2 + 19n + 8, & a(8n + 7) &= 12n^2 + 23n + 11,
+  \end{align*}
+  together with $a(8n + 8) = 12n^2 + 25n + 13$ (cross-referencing OEIS A033577 and A033578~\cite{SloaneCross} and OEIS A152749~\cite{LibrandiWilson}).
+  \item \textbf{Rational Generating Function Conjecture:} In $\mathbb{Z}\llbracket x \rrbracket$,
+  \begin{equation}\label{eq:bala-ogf}
+    \sum_{n=1}^{\infty} a(n) x^n = \frac{x^2(x^8 - x^7 - 2x^6 + 3x^5 + 2x^4 - 2x^3 - x^2 + 2x + 1)}{(1 + x)^2 (1 - x)^3 (1 + x^4)}.
+  \end{equation}
+  \item \textbf{False-Theta Support Conjecture:} In $R(q) = 1 + q^3 - q^4 + q^6 - q^8 + q^{11} - q^{13} + \cdots$, $[q^0]R(q) = 1$, $[q^1]R(q) = 0$, and for every $d \neq 1$, $[q^d]R(q) \neq 0 \iff [q^d]S(q) \neq 0$, i.e., $\operatorname{supp}(R) = \operatorname{supp}(S) \setminus \{1\}$ (making explicit the deletion of $q^1$ implied by Bala's displayed expansions~\cite{Bala377979}).
+\end{enumerate}
+
+In this paper we prove all five conjectures recorded by Bala on OEIS A377979 (with no earlier proof identified in the search documented in Section~\ref{sec:related}), upgrade Conjecture~(5) to an exact closed-form coefficient and alternating-sign theorem on $R(q)$, and establish companion theorems for $R_{3,1}(q)$ and the parametric family $R_{a,0}(q)$ directly in $\mathbb{Z}\llbracket q \rrbracket$.
+
+For each $m \in \mathbb{Z}$, define the four nonnegative quadratic polynomials
+\begin{equation}\label{eq:four-quads}
+\begin{aligned}
+  Q_A(m) &:= 12m^2 + m, & Q_B(m) &:= 12m^2 + 11m + 3, \\
+  Q_C(m) &:= 12m^2 + 5m + 1, & Q_D(m) &:= 12m^2 + 7m + 1.
+\end{aligned}
+\end{equation}
+
+\begin{theorem}[Bilateral modulo-$48$ theta decomposition and Conjectures 1--4]\label{thm:partial-euler}
+Every tail product $\prod_{j=0}^{\infty} (1 - q^{2n+1+j})$ is multipliable in $\mathbb{Z}\llbracket q \rrbracket$, there exists one and only one series $U(q) \in \mathbb{Z}\llbracket q \rrbracket$ satisfying~\eqref{eq:def-s}, and there exists one and only one $1$-based enumerator $a : \mathbb{N} \to \mathbb{N}$ with $a(0) = 0$ strictly enumerating $\operatorname{supp}(S)$. Moreover:
+\begin{enumerate}[label=\textup{(\roman*)},leftmargin=2.2em]
+  \item \emph{Bilateral theta identity and modulo-$48$ support:} In $\mathbb{Z}\llbracket q \rrbracket$,
+  \begin{equation}\label{eq:s-bilateral}
+    S(q) = \sum_{m \in \mathbb{Z}} \Bigl(q^{Q_A(m)} + q^{Q_B(m)} - q^{Q_C(m)} - q^{Q_D(m)}\Bigr),
+  \end{equation}
+  and for every $d \neq 1$, $[q^d]S(q) \neq 0$ if and only if $48d + 1 = x^2$ or $48d - 23 = y^2$ for some $x, y \in \mathbb{Z}$.
+  \item \emph{Conjectures 1 and 2:} $[q^1]S(q) = -2$, $[q^d]S(q) \in \{-1, 0, 1\}$ for every $d \neq 1$, and for every $n \ge 3$,
+  \[
+    [q^{a(n)}]S(q) = \begin{cases} +1 & \text{if } \lfloor(n - 3)/2\rfloor \text{ is even}, \\ -1 & \text{if } \lfloor(n - 3)/2\rfloor \text{ is odd.} \end{cases}
+  \]
+  \item \emph{Conjectures 3 and 4:} All eight modulo-$8$ quadratic formulas in Conjecture~\textup{(3)} hold \textup{(}for $n \ge 1$ on $a(8n+1)$ and $n \ge 0$ on $a(8n+2), \dots, a(8n+8)$\textup{)}. Furthermore, $D(x) := (1 + x)^2(1 - x)^3(1 + x^4)$ is a unit in $\mathbb{Z}\llbracket x \rrbracket$, and $A_{\mathrm{ogf}}(x) := \sum_{n=1}^{\infty} a(n)x^n$ satisfies both $A_{\mathrm{ogf}}(x) D(x) = N(x)$ and $A_{\mathrm{ogf}}(x) = N(x) D(x)^{-1}$ in $\mathbb{Z}\llbracket x \rrbracket$, where $N(x)$ is the numerator of~\eqref{eq:bala-ogf}.
+\end{enumerate}
+\end{theorem}
+
+\begin{theorem}[Conjecture 5 and exact alternating-sign formula for \texorpdfstring{$R(q)$}{R(q)}]\label{thm:false-theta}
+For every $a_{\mathrm{step}} \ge 1$ and $\varepsilon \ge 0$, there exists one and only one series $R_{a_{\mathrm{step}},\,\varepsilon}(q) \in \mathbb{Z}\llbracket q \rrbracket$ satisfying~\eqref{eq:def-r-param}. For $R(q) = R_{3,0}(q)$, the linear relation
+\begin{equation}\label{eq:r-master2}
+  R(q) = 2 - R_{1,0}(q) + q\,R_{1,1}(q)
+\end{equation}
+holds in $\mathbb{Z}\llbracket q \rrbracket$, and yields:
+\begin{enumerate}[label=\textup{(\roman*)},leftmargin=2.2em]
+  \item \emph{Conjecture 5:} $[q^0]R(q) = 1$, $[q^1]R(q) = 0$, and for every $d \neq 1$, $[q^d]R(q) \neq 0 \iff [q^d]S(q) \neq 0$.
+  \item \emph{Global $\{-1, 0, 1\}$ range and strict $+ - + -$ sign alternation:} $[q^d]R(q) \in \{-1, 0, 1\}$ for \emph{all} $d \ge 0$ \textup{(}including $d = 1$\textup{)}, $[q^{a(n)}]R(q) = (-1)^{n+1}$ for every $n \ge 3$, and in $\mathbb{Z}\llbracket q \rrbracket$,
+  \begin{equation}\label{eq:r-signed-sum}
+    R(q) = \sum_{m \in \mathbb{Z}} \Bigl(\varepsilon_-(m)\bigl(q^{Q_A(m)} + q^{Q_D(m)} - q^{Q_C(m)}\bigr) + \varepsilon_+(m)\,q^{Q_B(m)}\Bigr),
+  \end{equation}
+  where $\varepsilon_-(m) := +1$ if $m \le 0$ and $-1$ if $m \ge 1$, while $\varepsilon_+(m) := +1$ if $m \ge 0$ and $-1$ if $m \le -1$.
+\end{enumerate}
+\end{theorem}
+
+\begin{theorem}[Odd-denominator companion \texorpdfstring{$R_{3,1}(q)$}{R31(q)} and odd-versus-even exponent dichotomy]\label{thm:strengthenings}
+\leavevmode
+\begin{enumerate}[label=\textup{(\roman*)},leftmargin=2.2em]
+  \item \emph{Odd-denominator companion:} The series $R_{3,1}(q)$ satisfies $q\,R_{3,1}(q) = R_{1,0}(q) - R_{1,1}(q)$ in $\mathbb{Z}\llbracket q \rrbracket$, $[q^d]R_{3,1}(q) \in \{-1, 0, 1\}$ for every $d \ge 0$, and $[q^d]R_{3,1}(q) \neq 0$ if and only if $48(d + 1) + 1 = x^2$ or $48(d + 1) + 25 = y^2$ for some $x, y \in \mathbb{Z}$.
+  \item \emph{Four-part parametric dichotomy:} Within the even-denominator family $R_{a,\,0}(q)$:
+  \begin{enumerate}[label=\textup{(\alph*)},leftmargin=1.8em]
+    \item for every $k \in \{0, 1, 2, 3\}$ \textup{(}$a = 2k + 1 \in \{1, 3, 5, 7\}$\textup{)} and every $d \ge 0$, $[q^d]R_{2k+1,\,0}(q) \in \{-1, 0, 1\}$;
+    \item at $k = 4$ \textup{(}$a = 9$\textup{)}, $[q^{67}]R_{9,0}(q) = 2$;
+    \item for every $k \ge 0$ and every $d > \lfloor k^2/2 \rfloor$, $-2^k \le [q^d]R_{2k+1,\,0}(q) \le 2^k$; and
+    \item at even step $a = 2$, $[q^6]R_{2,0}(q) = 2$.
+  \end{enumerate}
+\end{enumerate}
+\end{theorem}
+
+\noindent\textbf{Prior work and formalization context.} Searches across OEIS metadata and \texttt{oeis/\allowbreak oeisdata}~\cite{Bala377979,Orlovsky154293,SloaneCross,SomosCross,LibrandiWilson}, the Palomar Formalization Registry, \texttt{Chaloupe\allowbreak Music/\allowbreak lean-\allowbreak proof-\allowbreak index}~\cite{LeanProofIndex26} (supplemented by direct tree, code, and issue searches of formalization repositories), arXiv, Crossref, DataCite, Zenodo, MathOverflow, MathSE, and Isabelle AFP identified no earlier proof or formalization of Bala's five conjectures on OEIS A377979, the companion $R_{3,1}(q)$, or the parametric odd-exponent threshold in Theorem~\ref{thm:strengthenings}(ii) (see Section~\ref{sec:related} for exact query scope and coverage boundaries, including HTTP~429 rate limits on Codeberg and Exa). By contrast, both the classical $q$-series machinery and the $a = 1$ sister sequences $R_{1,0}(q)$ (OEIS A154293~\cite{Orlovsky154293}) and $R_{1,1}(q)$ (OEIS A268539~\cite{SloaneCross}) belong to established literature and prior formalizations: Euler's pentagonal number theorem~\cite{Euler48} and Rothe's finite $q$-binomial Cauchy identity~\cite{Rothe11} underlie Section~\ref{sec:partial-euler} (with alternative product forms linked to Jackson~\cite{Jackson28}, Watson~\cite{Watson29}, and Slater~\cite{Slater52}); pentagonal false-theta transformations and Bailey pairs go back to Rogers~\cite{Rogers17}, Slater~\cite{Slater52}, Fine~\cite[Secs.~9 and~14]{Fine88} (OEIS A143062~\cite{SomosCross}, where Bala's January~19, 2025 comment records the $k = 1$ case of~\eqref{eq:gk-rec}), and Warnaar~\cite{Warnaar03}; textbook partial-Euler sisters OEIS A204221 and A379212 appear in Andrews, Askey, and Roy~\cite[p.~591, Ex.~6(c)--(d)]{AAR99}; the partial-Euler identity for sister OEIS A268539 appears in Mc~Laughlin, Sills, and Zimmer~\cite[Eq.~(S.38), p.~16]{MSZ08}; and the quadratic false-theta expansion of $R_{1,0}(q)$ is Theorem~3.2 of Berndt, Kim, and Yee~\cite{BKY10}.
+
+In interactive theorem provers, \texttt{lefttosolve2/\allowbreak open-\allowbreak math-\allowbreak agents}~\cite{OMA26} (commit \texttt{f6\allowbreak 8f\allowbreak 59\allowbreak b2\allowbreak 89\allowbreak 32\allowbreak dd\allowbreak f5\allowbreak 91\allowbreak 6b\allowbreak 36\allowbreak e9\allowbreak e8\allowbreak d6\allowbreak 78\allowbreak 6e\allowbreak 6d\allowbreak 0f\allowbreak 88\allowbreak b1}) contains merged Lean~4 formalizations of both $a = 1$ sisters: \texttt{proofs/\allowbreak oeis-\allowbreak a268539.\allowbreak lean} (merged in PR~\texttt{\#68494} and updated in merged PR~\texttt{\#147521}, proving support characterization $[q^k]R_{1,1}(q) \neq 0 \iff \square(48k + 25)$ over $\mathbb{Q}\llbracket X \rrbracket$) and \texttt{proofs/\allowbreak oeis-\allowbreak a154293.\allowbreak lean} (merged in PR~\texttt{\#13223}, alongside open statement PR~\texttt{\#13197}, formalizing Pol's sequence relation and Mathar's rational g.f.\ on OEIS A154293). Our Lean~4 proof builds on Mathlib \texttt{v4.36.0}~\cite{Mathlib20} and Weiyi Wang's \texttt{Pentagonal/\allowbreak PowerSeries.\allowbreak lean}~\cite{WangPent26} (commit \texttt{fc\allowbreak 4f\allowbreak 59\allowbreak e5\allowbreak 77\allowbreak fe\allowbreak b1\allowbreak a4\allowbreak 95\allowbreak 66\allowbreak 71\allowbreak bc\allowbreak 04\allowbreak ac\allowbreak 18\allowbreak aa\allowbreak af\allowbreak 8c\allowbreak d8\allowbreak 42}), shares zero code with \texttt{open-\allowbreak math-\allowbreak agents}, proves signed quadratic expansions of $R_{1,0}(q)$ and $R_{1,1}(q)$ directly in $\mathbb{Z}\llbracket q \rrbracket$ via unit inversion solely as internal helpers for~\eqref{eq:r-master2}, and claims zero priority on OEIS A268539, OEIS A154293, or related formalizations in \texttt{AxiomMath/\allowbreak RogersRamanujan}~\cite{LLO26}, \texttt{tomdif/\allowbreak RamanujanLean}~\cite{RamanujanLean26}, and the Isabelle/HOL Archive of Formal Proofs~\cite{AFPPent26,AFPRRTheta26}.
+
+\section{Definitions, topologies, and formal conventions}\label{sec:defs}
+
+Throughout, $\mathbb{N} = \{0, 1, 2, \dots\}$ includes~$0$. In \texttt{Challenge.lean} (namespace \texttt{OeisA377979}), $\mathbb{Z}$ carries \texttt{DiscreteTopology} $\mathbb{Z}$ (\texttt{Mathlib.\allowbreak Topology.\allowbreak Instances.\allowbreak Int}) and $\mathbb{Z}\llbracket X \rrbracket$ carries the coefficientwise product topology \texttt{PowerSeries.\allowbreak WithPiTopology}, a Hausdorff $T_2$ topological ring in which \texttt{HasSum} and \texttt{HasProd} mean exact stabilization at every degree $d \in \mathbb{N}$.
+
+For each $n \in \mathbb{N}$, the tail Euler product \texttt{tail\allowbreak Euler\allowbreak Prod}\;$n := \prod'_{j \in \mathbb{N}} (1 - X^{2n+1+j})$ has factors satisfying $(1 - X^{2n+1+j}) - 1 = -X^{2n+1+j}$ with strictly growing $X$-orders $2n + 1 + j \to \infty$. By Mathlib's \texttt{multipliable\_\allowbreak one\_\allowbreak add\_\allowbreak of\_\allowbreak tendsto\_\allowbreak order\_\allowbreak atTop\_\allowbreak nhds\_\allowbreak top}, every \texttt{tail\allowbreak Euler\allowbreak Prod}\;$n$ is genuinely multipliable in $\mathbb{Z}\llbracket X \rrbracket$, and the summands $X^{2n(n+1)}\,\texttt{tail\allowbreak Euler\allowbreak Prod}\;n$ have $X$-orders at least $2n(n + 1) \to \infty$, ensuring single-valued \texttt{HasSum} convergence for \texttt{Is\allowbreak Unscaled\allowbreak Partial\allowbreak Euler\allowbreak Series}. Likewise, for every $m \in \mathbb{N}$, the finite positive $q$-Pochhammer polynomial
+\[
+  \texttt{posQPochhammer}\;m := \prod_{k \in \texttt{Finset.range}\;m} (1 + X^{k+1}) \in \mathbb{Z}\llbracket X \rrbracket
+\]
+has constant coefficient~$1$ and is therefore a unit in $\mathbb{Z}\llbracket X \rrbracket$, inverted directly over $\mathbb{Z}$ via $\texttt{PowerSeries.\allowbreak invOfUnit}\;(\texttt{pos\allowbreak QPoch\allowbreak hammer}\;(2n + \varepsilon))\;1$ without passing through $\mathbb{Q}\llbracket X \rrbracket$. For $a_{\mathrm{step}} \ge 1$, $X^{a_{\mathrm{step}} n}$ has order $a_{\mathrm{step}} n \to \infty$, so \texttt{Is\allowbreak Bala\allowbreak False\allowbreak Theta\allowbreak Param\allowbreak Series}\;$a_{\mathrm{step}}\;\varepsilon$ converges in $\mathbb{Z}\llbracket X \rrbracket$. Canonical witnesses \texttt{unscaled\allowbreak Partial\allowbreak Euler\allowbreak Series}, \texttt{a}, \texttt{bala\allowbreak False\allowbreak Theta\allowbreak Series}, and \texttt{bala\allowbreak False\allowbreak Theta\allowbreak Companion\allowbreak Series} are selected via \texttt{Classical.\allowbreak epsilon}, backed by explicit $\exists!$ theorems in \texttt{Challenge.\allowbreak lean}.
+
+To match OEIS A377979's offset \texttt{\%O A377979 1,3} ($a(1) = 0, a(2) = 1, a(3) = 3$) while avoiding natural-number subtraction underflow, \texttt{IsA377979Enumerator}\;$f$ normalizes $f(0) = 0$, requires $f(i) < f(j)$ whenever $1 \le i < j$, and requires $(\exists n \ge 1,\; f(n) = d) \iff [q^d]S(q) \neq 0$ for all $d \in \mathbb{N}$. Because $a(0) = a(1) = 0$, $\texttt{exponentOgfSeries} := \sum_{n \ge 0} a(n)x^n$ equals $\sum_{n \ge 1} a(n)x^n$. Sign formulas guard $n - 3$ by $3 \le n$, and \texttt{bala\_\allowbreak conjecture\_3\_\allowbreak quasi\_\allowbreak polynomial} guards $a(8n + 1)$ by $1 \le n$. Finally, for every $m \in \mathbb{Z}$:
+\begin{itemize}[leftmargin=2em]
+  \item if $m = 0$, $(Q_A(0), Q_B(0), Q_C(0), Q_D(0)) = (0, 3, 1, 1) \ge 0$;
+  \item if $|m| \ge 1$, then $12m^2 \ge 12|m| > 11|m|$, so $Q_A(m) \ge 11$, $Q_B(m) \ge 4$, $Q_C(m) \ge 8$, and $Q_D(m) \ge 6$.
+\end{itemize}
+Thus \texttt{quadExpA}..\texttt{quadExpD} defined via \texttt{Int.toNat} satisfy $(\texttt{quadExpA}\;m : \mathbb{Z}) = Q_A(m)$ (and similarly for $B, C, D$) for all $m \in \mathbb{Z}$ with zero truncation.
+
+\begin{table}[htbp]
+\centering
+\caption{Leading coefficients ($0 \le d \le 13$, $84$ values across $6$ series) asserted against an explicit $84$-cell fixture in \texttt{verify/check\_a377979.py}; in Lean, \texttt{bala\_a377979\_initial\_values} (\#12) kernel-checks $22$ initial values ($a(1)..a(10)$ plus $d \in \{0, 1, 2, 3, 4, 6\}$ for $S$ and $R$).}\label{tab:prefixes}
+{\footnotesize
+\setlength{\tabcolsep}{3.8pt}
+\begin{tabular}{@{}lrrrrrrrrrrrrrr@{}}
+\toprule
+Series & $d=0$ & $1$ & $2$ & $3$ & $4$ & $5$ & $6$ & $7$ & $8$ & $9$ & $10$ & $11$ & $12$ & $13$ \\
+\midrule
+$S(q)$ (A377979) & $1$ & $-2$ & $0$ & $1$ & $1$ & $0$ & $-1$ & $0$ & $-1$ & $0$ & $0$ & $1$ & $0$ & $1$ \\
+$R(q) = R_{3,0}(q)$ & $1$ & $0$ & $0$ & $1$ & $-1$ & $0$ & $1$ & $0$ & $-1$ & $0$ & $0$ & $1$ & $0$ & $-1$ \\
+$R_{3,1}(q)$ & $1$ & $-1$ & $1$ & $0$ & $0$ & $-1$ & $1$ & $0$ & $0$ & $0$ & $-1$ & $0$ & $1$ & $0$ \\
+$R_{1,0}(q)$ (A154293) & $1$ & $1$ & $0$ & $0$ & $0$ & $0$ & $-1$ & $0$ & $0$ & $0$ & $0$ & $-1$ & $0$ & $1$ \\
+$R_{1,1}(q)$ (A268539) & $1$ & $0$ & $1$ & $-1$ & $0$ & $0$ & $0$ & $-1$ & $0$ & $0$ & $0$ & $0$ & $0$ & $0$ \\
+$R_{2,0}(q)$ & $1$ & $0$ & $1$ & $-1$ & $1$ & $-1$ & $2$ & $-3$ & $2$ & $-2$ & $4$ & $-5$ & $4$ & $-5$ \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\section{Master Identity I and modulo-\texorpdfstring{$48$}{48} arithmetic for \texorpdfstring{$S(q)$}{S(q)}}\label{sec:partial-euler}
+
+Figure~\ref{fig:architecture} displays a conceptual proof-flow map of the Lean~4 modules proving Theorems~\ref{thm:partial-euler}--\ref{thm:strengthenings}. Rather than formalizing Laurent series or a $Q = q^8$ quintuple-product decomposition, the module \texttt{A377979/\allowbreak Partial\allowbreak Euler.\allowbreak lean} establishes convergence and single-valuedness of $U(q)$ (\texttt{partial\_\allowbreak euler\_\allowbreak exists\_unique}, \#1) before deriving~\eqref{eq:s-bilateral} directly from Mathlib's \texttt{pentagonalSeries} $\mathbb{Z}$~\cite{WangPent26} via an unbisected step-$1$ identity in $\mathbb{Z}\llbracket X \rrbracket$.
+
+\begin{figure}[htbp]
+\centering
+{\footnotesize
+\begin{tikzpicture}[
+  box/.style={draw, thick, rounded corners=3pt, align=center, text width=3.95cm, inner xsep=4pt, inner ysep=4pt},
+  widebox/.style={draw, thick, rounded corners=3pt, align=center, text width=13.7cm, inner xsep=5pt, inner ysep=4pt},
+  midbox/.style={draw, thick, rounded corners=3pt, align=center, text width=5.95cm, inner xsep=4pt, inner ysep=4pt},
+  arr/.style={-{Stealth[length=2.0mm]}, thick}
+]
+  \node[box, fill=blue!6, anchor=north] (pe) at (-4.40, 0)
+    {Master Identity I (\texttt{PartialEuler.lean})\\[1pt]Convergence \& $\exists!\,U$ (\#1);\\Rothe $(X^2, X^3)$ \& \texttt{pentagonalSeries};\\\texttt{evenBisect} $\to S(q)$ (\#8a)};
+  \node[box, fill=orange!9, anchor=north] (m48) at (0, 0)
+    {Mod-$48$ \& OGF (\texttt{Mod48Quadratics.lean})\\[1pt]$X^2 - Y^2 = 24$ ($d = 1$);\\$8$-branch interleaving $p(k)$;\\degree-$9$ OGF (\#3--\#6, \#8b)};
+  \node[box, fill=yellow!12, anchor=north] (ft) at (4.40, 0)
+    {Master Identity II (\texttt{FalseTheta.lean})\\[1pt]Rogers--Fine $G_0(X)$, $R_{1,0}, R_{1,1}, R_{3,1}$;\\$G_k(X)$ dichotomy, $[q^{67}]R_{9,0}=2$,\\$[q^6]R_{2,0}=2$ (\#2, \#7, \#9--\#11)};
+
+  \coordinate (midbot) at (current bounding box.south);
+  \coordinate (bus1) at ([yshift=-0.34cm]midbot);
+  \coordinate (bus2) at ([yshift=-0.62cm]midbot);
+
+  \node[widebox, fill=gray!8, anchor=south] (defs) at (0, 0.68)
+    {Shared specification (\texttt{A377979/Defs.lean}, token-matched to \texttt{Challenge.lean})\\[1pt]\texttt{tailEulerProd}, \texttt{balaPartialEulerSeries}, \texttt{IsA377979Enumerator}, \texttt{posQPochhammer}, \texttt{quadExpA..D}};
+
+  \node[midbox, fill=purple!7, anchor=north] (audit) at ([xshift=-3.38cm, yshift=-0.96cm]midbot)
+    {Prefix \& gap locks (\texttt{Audit.lean})\\[1pt]Enumerator \& quadratic \texttt{decide} locks;\\gap lemmas \& $22$ initial values (\#12)};
+  \node[midbox, fill=green!9, anchor=north] (main) at ([xshift=3.38cm, yshift=-0.96cm]midbot)
+    {Assembly \& export (\texttt{MainTheorems.lean} $\to$ \texttt{Solution.lean})\\[1pt]Assembles \& re-exports all $12$ target theorems;\\audited vs.\ \texttt{Challenge.lean} via \texttt{comparator.json}};
+
+  \draw[arr] (pe.north |- defs.south) -- (pe.north);
+  \draw[arr] (m48.north |- defs.south) -- (m48.north);
+  \draw[arr] (ft.north |- defs.south) -- (ft.north);
+  \draw[arr] (pe.south) -- (pe.south |- bus2) -| ([xshift=-1.45cm]main.north);
+  \draw[arr] (m48.south) -- (m48.south |- bus1) -| (main.north);
+  \draw[arr] (ft.south) -- (ft.south |- main.north);
+  \draw[arr] ([xshift=-6.90cm]defs.south) |- (audit.west);
+  \draw[arr] (audit.east) -- (audit.east -| main.west);
+\end{tikzpicture}}
+\caption{\raggedright Conceptual proof-flow map for \texttt{oeis-a377979} (full module \texttt{public import} DAG: \texttt{Defs} $\to$ \{\texttt{PartialEuler}, \texttt{Mod48Quadratics}, \texttt{FalseTheta}\}, \texttt{PartialEuler} $\to$ \texttt{FalseTheta}, \texttt{Mod48Quadratics} $\to$ \{\texttt{FalseTheta}, \texttt{Audit}\}, and \{\texttt{PartialEuler}, \texttt{Mod48Quadratics}, \texttt{FalseTheta}, \texttt{Audit}\} $\to$ \texttt{MainTheorems} $\to$ \texttt{Solution}; umbrella \texttt{A377979.lean} imports all six \texttt{A377979/*.lean} modules, and \texttt{comparator.json} audits \texttt{Solution.lean} against \texttt{Challenge.lean} across all $12$ \texttt{OeisA377979.*} declarations).}\label{fig:architecture}
+\end{figure}
+
+\begin{proposition}[Master Identity I: step-$1$ Rothe specialization and pentagonal bisection]\label{prop:master1}
+Write $(Y; Q)_\infty := \prod_{i=0}^{\infty} (1 - Y Q^i) \in \mathbb{Z}\llbracket X \rrbracket$ for $Q = X^2$ and $Y \in X\mathbb{Z}\llbracket X \rrbracket$. In $\mathbb{Z}\llbracket X \rrbracket$,
+\begin{equation}\label{eq:master1-step1}
+  (1 + X) \sum_{m=0}^{\infty} X^{m(m+2)} (X^{2m+2}; X^2)_\infty = (-X; X^2)_\infty (X^2; X^2)_\infty = \sum_{k \in \mathbb{Z}} (-1)^k (-X)^{k(3k-1)/2}.
+\end{equation}
+Multiplying~\eqref{eq:master1-step1} by $(1 - X)$ and applying the even-degree bisection operator $\mathcal{B}_{\mathrm{even}}\bigl(\sum_{j \ge 0} c_j X^j\bigr) := \sum_{d \ge 0} c_{2d} q^d$ yields~\eqref{eq:s-bilateral} in $\mathbb{Z}\llbracket q \rrbracket$.
+\end{proposition}
+
+\begin{proof}
+For every $M \ge 0$, Rothe's finite Cauchy polynomial identity~\cite[Zweyter Theil, Vorrede, pp.~xxix--xxx]{Rothe11} over $\mathbb{Z}\llbracket X \rrbracket[Z]$ gives
+\[
+  E_M(Z) := \prod_{i=0}^{M-1} (1 + X^{2i} Z) = \sum_{m=0}^{M} X^{m(m-1)} \genfrac{[}{]}{0pt}{}{M}{m}_{X^2} Z^m,
+\]
+proved by induction on $M$ via the $q$-Pascal relation $\genfrac{[}{]}{0pt}{}{M+1}{m}_{Q} = \genfrac{[}{]}{0pt}{}{M}{m}_{Q} + Q^{M+1-m}\genfrac{[}{]}{0pt}{}{M}{m-1}_{Q}$. Specializing $Z = X^3$ uses $m(m - 1) + 3m = m(m + 2)$, and multiplying by $(X^2; X^2)_M := \prod_{r=1}^{M}(1 - X^{2r})$ uses $\genfrac{[}{]}{0pt}{}{M}{m}_Q = \bigl(\prod_{r=M-m+1}^{M}(1 - Q^r)\bigr)/(Q; Q)_m$ together with $(Q; Q)_M / (Q; Q)_m = \prod_{r=m+1}^{M}(1 - Q^r)$ to give the exact polynomial identity
+\begin{multline}\label{eq:rothe-finite-m}
+  (1 + X) \biggl(\prod_{i=0}^{M-1} (1 + X^{2i+3})\biggr) (X^2; X^2)_M \\
+  = (1 + X) \sum_{m=0}^{M} X^{m(m+2)} \biggl(\prod_{r=m+1}^{M} (1 - X^{2r})\biggr) \biggl(\prod_{r=M-m+1}^{M} (1 - X^{2r})\biggr).
+\end{multline}
+Fix any target degree $d \in \mathbb{N}$ and set $M := d + 1$. On the left-hand side of~\eqref{eq:rothe-finite-m}, $(1 + X)\prod_{i=0}^{d}(1 + X^{2i+3}) = \prod_{j=0}^{d+1}(1 + X^{2j+1})$, while all factors of $(-X; X^2)_\infty (X^2; X^2)_\infty$ beyond $j = d + 1$ and $r = d + 1$ have $X$-order at least $2d + 4 > d$ and contribute~$1$ at $X^d$. On the right-hand side of~\eqref{eq:rothe-finite-m}, for $m = 0$ the second product $\prod_{r=d+2}^{d+1}(1 - X^{2r})$ is empty ($= 1$), and for $1 \le m \le d + 1$ every nonconstant term of $\prod_{r=d+2-m}^{d+1}(1 - X^{2r})$ has degree at least $2(d + 2 - m)$, so after multiplying by $(1 + X)X^{m(m+2)}$ each such term has degree at least $m(m + 2) + 2(d + 2 - m) = m^2 + 2d + 4 > d$ and cannot contribute to $[X^d]$. Likewise, every tail factor $1 - X^{2r}$ with $r \ge d + 2$ satisfies $m(m + 2) + 2r \ge 2d + 4 > d$, and every omitted summand $m \ge d + 2$ has $m(m + 2) > d$. Hence~\eqref{eq:rothe-finite-m} stabilizes at every degree $d$ to the left-hand equality of~\eqref{eq:master1-step1}.
+
+For the right-hand equality of~\eqref{eq:master1-step1}, split $r \ge 1$ into odd indices $2j + 1$ (where $1 - (-X)^{2j+1} = 1 + X^{2j+1}$) and even indices $2j + 2$ (where $1 - (-X)^{2j+2} = 1 - X^{2j+2}$) via \texttt{HasProd.\allowbreak even\_\allowbreak mul\_\allowbreak odd}, and apply the continuous ring homomorphism $\texttt{evalNegHom} : X \mapsto -X$ to Euler's pentagonal product $\prod_{r=1}^{\infty} (1 - X^r) = \sum_{k \in \mathbb{Z}} (-1)^k X^{k(3k-1)/2}$ (\texttt{PowerSeries.\allowbreak WithPiTopology.\allowbreak hasProd\_\allowbreak one\_\allowbreak sub\_\allowbreak X\_\allowbreak pow} $\mathbb{Z}$ in Mathlib~\cite{Euler48,Mathlib20,WangPent26}).
+
+Now multiply~\eqref{eq:master1-step1} by $(1 - X)$. On the left, $(1 - X)(1 + X) = 1 - X^2$, giving
+\[
+  (1 - X^2) \sum_{m=0}^{\infty} X^{m(m+2)} (X^{2m+2}; X^2)_\infty = (1 - X) \sum_{k \in \mathbb{Z}} (-1)^k (-X)^{k(3k-1)/2}.
+\]
+Notice that $(X^{2m+2}; X^2)_\infty$ is a series in $X^2$. When $m = 2n + 1$ is odd, $m(m + 2) = 4n(n + 2) + 3$ is odd, so the entire $m = 2n + 1$ summand is supported on odd powers of $X$ and is annihilated by $\mathcal{B}_{\mathrm{even}}$. When $m = 2n$ is even, $m(m + 2) = 4n(n + 1) = 2 \cdot 2n(n + 1)$ and $(X^{4n+2}; X^2)_\infty = \prod_{k \ge 2n+1}(1 - X^{2k})$, so $\mathcal{B}_{\mathrm{even}}$ maps the left-hand side to $(1 - q)\sum_{n \ge 0} q^{2n(n+1)}\prod_{k \ge 2n+1}(1 - q^k) = S(q)$.
+
+On the right, let $p(k) := k(3k - 1)/2$ for $k \in \mathbb{Z}$. Each summand $(1 - X)(-1)^k (-X)^{p(k)} = (-1)^{k + p(k)} X^{p(k)} - (-1)^{k + p(k)} X^{p(k)+1}$ contributes to $\mathcal{B}_{\mathrm{even}}$ through whichever of $p(k)$ or $p(k) + 1$ is even. Partitioning $k \in \mathbb{Z}$ modulo~$4$ for $m \in \mathbb{Z}$:
+\begin{itemize}[leftmargin=2em]
+  \item $k = 4m$: $p(4m) = 2m(12m - 1) = 2 Q_A(-m)$ is even and $k + p(k)$ is even, contributing $+q^{Q_A(-m)}$;
+  \item $k = 4m + 1$: $p(4m + 1) = (4m + 1)(6m + 1) = 2 Q_C(m) - 1$ is odd, $p(k) + 1 = 2 Q_C(m)$ is even, and $(4m + 1) + (2 Q_C(m) - 1) = 4m + 2 Q_C(m)$ is even, so $-(-1)^{k+p(k)} X^{2 Q_C(m)}$ contributes $-q^{Q_C(m)}$;
+  \item $k = 4m + 2$: $p(4m + 2) = (2m + 1)(12m + 5) = 2 Q_B(m) - 1$ is odd, $p(k) + 1 = 2 Q_B(m)$ is even, and $(4m + 2) + (2 Q_B(m) - 1)$ is odd, contributing $+q^{Q_B(m)}$;
+  \item $k = 4m + 3$: $p(4m + 3) = (4m + 3)(6m + 4) = 2\bigl(12(m + 1)^2 - 7(m + 1) + 1\bigr) = 2 Q_D(-m - 1)$ is even and $k + p(k)$ is odd, contributing $-q^{Q_D(-m-1)}$.
+\end{itemize}
+Since $m \mapsto -m$ and $m \mapsto -m - 1$ are bijections of $\mathbb{Z}$, summing over $m \in \mathbb{Z}$ yields~\eqref{eq:s-bilateral}.
+\end{proof}
+
+\begin{remark}[Relation to quintuple products and Slater's identities]\label{rem:quintuple}
+Grouping $(Q_A, -Q_D)$ and $(Q_B, -Q_C)$ in~\eqref{eq:s-bilateral} also matches the sum $S(q) = J_1(q) + J_2(q)$ of two $Q = q^8$ specializations ($z = q$ and $z = q^3$) of the quintuple product identity (for which Watson~\cite{Watson29} gave a classical published proof; see Hirschhorn~\cite{Watson29} for earlier and independent formulations):
+\begin{align*}
+  S(q) &= (q^8; q^8)_\infty(q^7; q^8)_\infty(q; q^8)_\infty(q^{10}; q^{16})_\infty(q^6; q^{16})_\infty \\
+  &\quad - q\,(q^8; q^8)_\infty(q^5; q^8)_\infty(q^3; q^8)_\infty(q^{14}; q^{16})_\infty(q^2; q^{16})_\infty.
+\end{align*}
+Here the two displayed five-fold products are the $(q^8; q^8)_\infty$ Euler-product multiples of the $Q = q^8$ products in Slater's identities~\#39/\#83 and~\#38/\#86~\cite{Slater52,MSZ08}, with the latter entering $S(q)$ multiplied by~$-q$ (and with Jackson~\cite[p.~170]{Jackson28} giving an earlier antecedent to~\#39/\#83 only). Proposition~\ref{prop:master1} bypasses quintuple-product machinery in Lean~4, while \texttt{verify/\allowbreak check\_\allowbreak a377979.\allowbreak py} cross-checks $S(q) = J_1(q) + J_2(q)$ computationally through degree~$600$.
+\end{remark}
+
+\begin{proposition}[Modulo-$48$ square completion, $X^2 - Y^2 = 24$ collision analysis, and period-$8$ interleaving]\label{prop:mod48}
+\leavevmode
+\begin{enumerate}[label=\textup{(\roman*)},leftmargin=2.2em]
+  \item For every $m \in \mathbb{Z}$,
+  \begin{align}
+    48\,Q_A(m) + 1 &= (24m + 1)^2, & 48\,Q_D(m) + 1 &= (24m + 7)^2, \label{eq:mod48-ad}\\
+    48\,Q_C(m) - 23 &= (24m + 5)^2, & 48\,Q_B(m) - 23 &= (24m + 11)^2. \label{eq:mod48-cb}
+  \end{align}
+  Conversely, every integer solution to $x^2 = 48d + 1$ satisfies $x \equiv \pm 1$ or $\pm 7 \pmod{24}$ \textup{(}choosing the sign $\pm x \equiv 1$ or $7 \pmod{24}$ writes $\pm x = 24m + 1$ or $24m + 7$, giving $d = Q_A(m)$ or $Q_D(m)$; e.g., $d = 11$ has $|x| = 23 \equiv -1 \pmod{24}$ with $-23 = 24(-1) + 1$ and $d = Q_A(-1)$\textup{)}, and every integer solution to $y^2 = 48d - 23$ satisfies $y \equiv \pm 5$ or $\pm 11 \pmod{24}$ \textup{(}choosing $\pm y \equiv 5$ or $11 \pmod{24}$ writes $\pm y = 24m + 5$ or $24m + 11$, giving $d = Q_C(m)$ or $Q_B(m)$; e.g., $d = 8$ has $|y| = 19 \equiv -5 \pmod{24}$ with $-19 = 24(-1) + 5$ and $d = Q_C(-1)$\textup{)}.
+  \item Each of $Q_A, Q_B, Q_C, Q_D$ is injective on $\mathbb{Z}$, $\operatorname{im}(Q_A) \cap \operatorname{im}(Q_D) = \emptyset$, $\operatorname{im}(Q_C) \cap \operatorname{im}(Q_B) = \emptyset$, and $(\operatorname{im}(Q_A) \cup \operatorname{im}(Q_D)) \cap (\operatorname{im}(Q_C) \cup \operatorname{im}(Q_B)) = \{1\}$, realized solely by $Q_D(0) = Q_C(0) = 1$.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+Identities~\eqref{eq:mod48-ad}--\eqref{eq:mod48-cb} expand by ring arithmetic. Conversely, if $x^2 = 48d + 1$, then $x^2 \equiv 1 \pmod{48}$; checking the odd residues modulo~$24$ shows $x \equiv \pm 1$ or $\pm 7 \pmod{24}$, so choosing $\sigma \in \{\pm 1\}$ with $\sigma x \equiv 1$ or $7 \pmod{24}$ writes $\sigma x = 24m + 1$ ($d = Q_A(m)$) or $\sigma x = 24m + 7$ ($d = Q_D(m)$). Similarly, $y^2 = 48d - 23 \equiv 25 \pmod{48}$ forces $y \equiv \pm 5$ or $\pm 11 \pmod{24}$, so choosing $\sigma' \in \{\pm 1\}$ with $\sigma' y \equiv 5$ or $11 \pmod{24}$ writes $\sigma' y = 24m + 5$ ($d = Q_C(m)$) or $\sigma' y = 24m + 11$ ($d = Q_B(m)$), proving~(i).
+
+For~(ii), if $(24m_1 + r_1)^2 = (24m_2 + r_2)^2$ with $r_1, r_2 \in \{1, 7\}$, then $24m_1 + r_1 = \pm(24m_2 + r_2)$. Because $r_1 + r_2 \in \{2, 8, 14\}$ is not divisible by~$24$, the minus sign is impossible, forcing $r_1 - r_2 \equiv 0 \pmod{24}$ and hence $r_1 = r_2$ and $m_1 = m_2$. Likewise, for $r_1, r_2 \in \{5, 11\}$, $r_1 + r_2 \in \{10, 16, 22\}$ is never divisible by~$24$, forcing $r_1 = r_2$ and $m_1 = m_2$.
+
+Finally, suppose $d \in (\operatorname{im}(Q_A) \cup \operatorname{im}(Q_D)) \cap (\operatorname{im}(Q_C) \cup \operatorname{im}(Q_B))$. Subtracting $48d - 23 = Y^2$ from $48d + 1 = X^2$ with $X = |24m_1 + r_1| \ge 1$ ($r_1 \in \{1, 7\}$) and $Y = |24m_2 + r_2| \ge 1$ ($r_2 \in \{5, 11\}$) gives
+\[
+  (X - Y)(X + Y) = X^2 - Y^2 = 24.
+\]
+Since $X > Y \ge 1$ have the same parity, $(X - Y, X + Y) \in \{(2, 12), (4, 6)\}$, so $(X, Y) \in \{(7, 5), (5, 1)\}$. Because $X \equiv \pm 1, \pm 7 \pmod{24}$ and $Y \equiv \pm 5, \pm 11 \pmod{24}$, $(5, 1)$ is excluded, leaving $(X, Y) = (7, 5)$. Since $|24m_1 + r_1| = 7$ with $r_1 \in \{1, 7\}$ holds solely at $(m_1, r_1) = (0, 7)$ and $|24m_2 + r_2| = 5$ with $r_2 \in \{5, 11\}$ holds solely at $(m_2, r_2) = (0, 5)$, the sole cross-branch collision is $Q_D(0) = Q_C(0) = 1$.
+\end{proof}
+
+\begin{table}[htbp]
+\centering
+\caption{\raggedright The eight residue classes $m = 8n + r$ of the eventually period-$8$ quasi-polynomial $a(m)$ ($m \ge 2$, i.e., $n \ge 1$ on $r = 1$ and $n \ge 0$ on $r = 2, \dots, 8$), their originating branches $Q_\bullet$, modulo-$48$ discriminants, and regular signs $[q^a]S$ and $[q^a]R$ for indices $m \ge 3$ (omitting boundary indices $m = 1, 2$, where $a(1) = 0$ gives $[q^0]S = [q^0]R = +1$ and $a(2) = 1$ gives $[q^1]S = -2$, $[q^1]R = 0$).}\label{tab:eight-branches}
+{\footnotesize
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{@{}clllcc@{}}
+\toprule
+Class & Quadratic Formula & Branch Evaluation & Modulo-$48$ Square & $[q^{a}]S$ & $[q^{a}]R$ \\
+\midrule
+$8n + 1$ ($n \ge 1$) & $12n^2 + 5n + 1$ (A244806) & $Q_C(n)$ & $48a - 23 = (24n + 5)^2$ & $-1$ & $+1$ \\
+$8n + 2$ ($n \ge 1$) & $12n^2 + 7n + 1$ (A033577) & $Q_D(n)$ & $48a + 1 = (24n + 7)^2$ & $-1$ & $-1$ \\
+$8n + 3$ ($n \ge 0$) & $12n^2 + 11n + 3$ & $Q_B(n)$ & $48a - 23 = (24n + 11)^2$ & $+1$ & $+1$ \\
+$8n + 4$ ($n \ge 0$) & $12n^2 + 13n + 4$ & $Q_B(-n - 1)$ & $48a - 23 = (24n + 13)^2$ & $+1$ & $-1$ \\
+$8n + 5$ ($n \ge 0$) & $12n^2 + 17n + 6$ (A033578) & $Q_D(-n - 1)$ & $48a + 1 = (24n + 17)^2$ & $-1$ & $+1$ \\
+$8n + 6$ ($n \ge 0$) & $12n^2 + 19n + 8$ & $Q_C(-n - 1)$ & $48a - 23 = (24n + 19)^2$ & $-1$ & $-1$ \\
+$8n + 7$ ($n \ge 0$) & $12n^2 + 23n + 11$ & $Q_A(-n - 1)$ & $48a + 1 = (24n + 23)^2$ & $+1$ & $+1$ \\
+$8n + 8$ ($n \ge 0$) & $12n^2 + 25n + 13$ & $Q_A(n + 1)$ & $48a + 1 = (24n + 25)^2$ & $+1$ & $-1$ \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{proof}[Proof of Theorem~\ref{thm:partial-euler}]
+Multipliability of \texttt{tailEulerProd}\;$n$ and single-valued convergence of $U(q)$ follow from Section~\ref{sec:defs}, and Proposition~\ref{prop:master1} establishes~\eqref{eq:s-bilateral}. By Proposition~\ref{prop:mod48}(ii), at $d = 1$ the two terms $-q^{Q_C(0)} - q^{Q_D(0)} = -2q$ add without cancellation from $Q_A$ or $Q_B$, giving $[q^1]S(q) = -2$. For every $d \neq 1$, at most one branch hits $d$, so $[q^d]S(q) \in \{-1, 0, 1\}$ and $[q^d]S(q) \neq 0 \iff (\exists x,\; x^2 = 48d + 1) \lor (\exists y,\; y^2 = 48d - 23)$ by Proposition~\ref{prop:mod48}(i), proving~(i) and Conjecture~1.
+
+Next define $p : \mathbb{N} \to \mathbb{N}$ by $p(0) := 0$, $p(1) := 0 = Q_A(0)$, $p(2) := 1 = Q_C(0) = Q_D(0)$, and for $n \ge 0$ by the eight quadratic formulas in Table~\ref{tab:eight-branches} (with $p(8(n+1)+1) = Q_C(n+1)$ and $p(8(n+1)+2) = Q_D(n+1)$). Comparing adjacent classes for $n \ge 0$ gives strictly positive gaps:
+\begin{align*}
+  p(8n + 4) - p(8n + 3) &= 2n + 1 > 0, & p(8n + 5) - p(8n + 4) &= 4n + 2 > 0, \\
+  p(8n + 6) - p(8n + 5) &= 2n + 2 > 0, & p(8n + 7) - p(8n + 6) &= 4n + 3 > 0, \\
+  p(8n + 8) - p(8n + 7) &= 2n + 2 > 0, & p(8n + 9) - p(8n + 8) &= 4n + 5 > 0, \\
+  p(8n + 10) - p(8n + 9) &= 2(n + 1) > 0, & p(8n + 11) - p(8n + 10) &= 4(n + 1) + 2 > 0,
+\end{align*}
+together with $p(1) = 0 < 1 = p(2) < 3 = p(3)$. Thus $p$ is strictly increasing on $\{k : k \ge 1\}$, and Table~\ref{tab:eight-branches} together with $p(1) = Q_A(0)$ and $p(2) = Q_C(0) = Q_D(0)$ exhausts $\operatorname{im}(Q_A) \cup \operatorname{im}(Q_B) \cup \operatorname{im}(Q_C) \cup \operatorname{im}(Q_D) = \operatorname{supp}(S)$. Any two functions satisfying \texttt{IsA377979Enumerator} have the same range on $\{k \ge 1\}$, are strictly increasing there, and satisfy $f(0) = 0$, so they agree everywhere by strong induction; hence $a = p$. Reading the signs $+1, +1, -1, -1, +1, +1, -1, -1$ on $p(8n+3), \dots, p(8n+10)$ from~\eqref{eq:s-bilateral} proves Conjectures~2 and~3.
+
+Finally, $D(x) = (1 + x)^2(1 - x)^3(1 + x^4) = 1 - x - 2x^2 + 2x^3 + 2x^4 - 2x^5 - 2x^6 + 2x^7 + x^8 - x^9$ has constant coefficient~$1$ and is therefore a unit in $\mathbb{Z}\llbracket x \rrbracket$. For every $k \ge 11$, all ten shifted indices $k, k - 1, \dots, k - 9$ satisfy $k - j \ge 2$ and lie in the eventually period-$8$ quasi-polynomial range of $a$; writing $k = 8n + r \ge 11$ on each residue class $r \in \{0, 1, \dots, 7\}$ and substituting the explicit quadratic formulas from Table~\ref{tab:eight-branches} for $a(k), a(k - 1), \dots, a(k - 9)$ into $a(k) - a(k - 1) - 2a(k - 2) + 2a(k - 3) + 2a(k - 4) - 2a(k - 5) - 2a(k - 6) + 2a(k - 7) + a(k - 8) - a(k - 9)$ cancels the $n^2$, $n^1$, and $n^0$ coefficients identically, giving $[x^k](A_{\mathrm{ogf}}(x) D(x)) = 0$ for every $k \ge 11$. Direct evaluation at $0 \le k \le 10$ using $a(1) = 0$ rather than $Q_C(0) = 1$ produces $N(x) = \texttt{ogfNumer} = x^2 + 2x^3 - x^4 - 2x^5 + 2x^6 + 3x^7 - 2x^8 - x^9 + x^{10}$. Multiplying $A_{\mathrm{ogf}}(x) D(x) = N(x)$ by $D(x)^{-1}$ completes~(iii).
+\end{proof}
+
+\section{Master Identity II, companion \texorpdfstring{$R_{3,1}(q)$}{R31(q)}, and odd-versus-even dichotomy}\label{sec:false-theta}
+
+To work entirely in $\mathbb{Z}\llbracket q \rrbracket$ without rational denominators, \texttt{A377979/\allowbreak FalseTheta.\allowbreak lean} establishes self-contained unit-inversion expansions of the classical $a = 1$ sister series $R_{1,0}(q)$ (Berndt--Kim--Yee~\cite[Thm.~3.2]{BKY10}) and $R_{1,1}(q)$ (whose partial-Euler sister identity for OEIS A268539 appears in Mc~Laughlin--Sills--Zimmer~\cite[Eq.~(S.38)]{MSZ08}) via Fine's pentagonal false-theta series~\cite[Sec.~9]{Fine88}.
+
+\begin{proposition}[Signed quadratic expansions of $R_{1,0}(q)$, $R_{1,1}(q)$, and $G_0(X)$ in $\mathbb{Z}\llbracket q \rrbracket$; cf.~\cite{Rogers17,Fine88,BKY10}]\label{prop:sisters-z}
+With $\varepsilon_+(m) = +1$ for $m \ge 0$ and $-1$ for $m \le -1$, the following identities hold in $\mathbb{Z}\llbracket q \rrbracket$ and $\mathbb{Z}\llbracket X \rrbracket$:
+\begin{align}
+  R_{1,0}(q) &= \sum_{m \in \mathbb{Z}} \varepsilon_+(m)\bigl(q^{Q_A(m)} + q^{Q_D(m)}\bigr), \label{eq:r10-closed}\\
+  q\,R_{1,1}(q) &= \sum_{m \in \mathbb{Z}} \varepsilon_+(m)\bigl(q^{Q_C(m)} + q^{Q_B(m)}\bigr), \label{eq:r11-closed}\\
+  G_0(X) := \sum_{m=0}^{\infty} \frac{(-1)^m X^m}{(-X^2; X^2)_m} &= R_{1,0}(X^2) - X\,R_{1,1}(X^2) = \sum_{j=0}^{\infty} X^{j(3j+1)/2}\bigl(1 - X^{2j+1}\bigr). \label{eq:g0-fine}
+\end{align}
+\end{proposition}
+
+\begin{proof}
+For $r \ge 0$, set $\Omega_r(X) := \sum_{m=0}^{\infty} (-1)^m X^{(2r+1)m} \prod_{i=1}^{m} (1 + X^{2(r+i)})^{-1} \in \mathbb{Z}\llbracket X \rrbracket$, so $\Omega_0(X) = G_0(X)$. Because $X^{2r+2m+2} \prod_{i=1}^{m+1}(1 + X^{2(r+i)})^{-1} = \prod_{i=1}^{m}(1 + X^{2(r+i)})^{-1} - \prod_{i=1}^{m+1}(1 + X^{2(r+i)})^{-1}$ and multiplying by $(1 + X^{2r+2})$ cancels the leading denominator factor, grouping adjacent summands yields $(1 + X^{2r+2})(1 + X^{2r+1})\Omega_r(X) = (1 + X^{2r+2}) + X^{4r+3}\Omega_{r+1}(X)$. Writing $(-X; X)_N := \prod_{k=1}^{N}(1 + X^k) = \texttt{posQPochhammer}\;N$, we have $(1 + X^{2r+2})(1 + X^{2r+1})(-X; X)_{2r+2}^{-1} = (-X; X)_{2r}^{-1}$ and $(1 + X^{2r+2})(-X; X)_{2r+2}^{-1} = (-X; X)_{2r+1}^{-1}$, so multiplying by $X^{r(2r+1)} (-X; X)_{2r+2}^{-1}$ yields $X^{r(2r+1)}(-X; X)_{2r}^{-1}\Omega_r(X) = X^{r(2r+1)}(-X; X)_{2r+1}^{-1} + X^{(r+1)(2r+3)}(-X; X)_{2r+2}^{-1}\Omega_{r+1}(X)$. Telescoping over $0 \le r < R$ (with $(-X; X)_0 = 1$ and remainder $O(X^{R(2R+1)})$) gives
+\[
+  G_0(X) = \sum_{r=0}^{\infty} \frac{X^{r(2r+1)}}{(-X; X)_{2r+1}} = \sum_{n=0}^{\infty} \frac{(-1)^n X^{n(n-1)/2 + n}}{(-X; X)_n} =: \Phi_{0,1}(X),
+\]
+where the second equality pairs $n = 2r$ and $n = 2r + 1$ via $(-X; X)_{2r}^{-1}(1 - X^{2r+1}(1 + X^{2r+1})^{-1}) = (-X; X)_{2r+1}^{-1}$. More generally, for $j \ge 0$ and $k \ge 1$, $\Phi_{j,k}(X) := \sum_{n=0}^{\infty} (-1)^n X^{n(n-1)/2 + kn} \prod_{i=1}^{n}(1 + X^{j+i})^{-1}$ satisfies both $(1 + X^{j+1})\Phi_{j,k}(X) = (1 + X^{j+1}) - X^k \Phi_{j+1,k+1}(X)$ (canceling $1 + X^{j+1}$ on $n = m + 1$) and $\Phi_{j,k}(X) = (1 + X^j) - (X^j + X^k)\Phi_{j,k+1}(X)$ (eliminating $X^{j+m+1}$ via $(1 + X^{j+m+1}) - 1$). Substituting the second relation at $(j + 1, 2j + 2)$ into the former at $(j, 2j + 1)$ and canceling the unit $1 + X^{j+1}$ gives the Rogers--Fine diagonal recurrence $\Phi_{j,2j+1}(X) = (1 - X^{2j+1}) + X^{3j+2}\Phi_{j+1,2j+3}(X)$. Since $\sum_{i=0}^{j-1}(3i + 2) = j(3j + 1)/2$, induction on $J$ stabilizes coefficientwise to $G_0(X) = \Phi_{0,1}(X) = \sum_{j=0}^{\infty} X^{j(3j+1)/2}(1 - X^{2j+1})$.
+
+Splitting $m \ge 0$ in $G_0(X)$ into $m = 2n$ and $m = 2n + 1$ gives $G_0(X) = R_{1,0}(X^2) - X R_{1,1}(X^2)$, completing~\eqref{eq:g0-fine}. Finally, partitioning $j \ge 0$ modulo~$4$ in $\sum_{j \ge 0} (X^{j(3j+1)/2} - X^{j(3j+1)/2 + (2j+1)})$ ($j = 4n, 4n+1, 4n+2, 4n+3$) expresses the even-degree terms as $\sum_{n \ge 0}\bigl(X^{2 Q_A(n)} + X^{2 Q_D(n)} - X^{2 Q_D(-n-1)} - X^{2 Q_A(-n-1)}\bigr)$ and the odd-degree terms as $-X \sum_{n \ge 0}\bigl(X^{2(Q_C(n)-1)} + X^{2(Q_B(n)-1)} - X^{2(Q_B(-n-1)-1)} - X^{2(Q_C(-n-1)-1)}\bigr)$; extracting even and odd powers of $X$ yields~\eqref{eq:r10-closed} and~\eqref{eq:r11-closed}.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:false-theta}]
+Single-valued convergence of $R_{a_{\mathrm{step}},\,\varepsilon}(q)$ was established in Section~\ref{sec:defs}. For every $n \ge 1$, the $2n$-th factor of \texttt{posQPochhammer}\;$(2n)$ is $1 + q^{2n}$, so $(1 + q^{2n}) - 1 = q^{2n}$ multiplied by $q^n \cdot \texttt{posQPochhammer}(2n)^{-1}$ gives
+\[
+  \frac{q^{3n}}{(-q; q)_{2n}} = \frac{q^n}{(-q; q)_{2n-1}} - \frac{q^n}{(-q; q)_{2n}} \qquad (n \ge 1).
+\]
+Re-indexing the opening sum via $n = m + 1$ ($m \ge 0$) gives $\sum_{n \ge 1} q^n / (-q; q)_{2n-1} = q\,R_{1,1}(q)$, while $\sum_{n \ge 1} q^n / (-q; q)_{2n} = R_{1,0}(q) - 1$. Adding the $n = 0$ term~$1$ of $R(q)$ yields $R(q) = 1 + q R_{1,1}(q) - (R_{1,0}(q) - 1) = 2 - R_{1,0}(q) + q R_{1,1}(q)$, proving~\eqref{eq:r-master2}.
+
+Now combine~\eqref{eq:r-master2} with~\eqref{eq:r10-closed}--\eqref{eq:r11-closed} for each $m \in \mathbb{Z}$:
+\begin{itemize}[leftmargin=2em]
+  \item at $m = 0$, $2 - \bigl(q^{Q_A(0)} + q^{Q_D(0)}\bigr) + \bigl(q^{Q_C(0)} + q^{Q_B(0)}\bigr) = (2 - 1) - q^1 + q^1 + q^3 = q^{Q_A(0)} + q^{Q_B(0)}$, which equals $\varepsilon_-(0)(q^{Q_A(0)} + q^{Q_D(0)} - q^{Q_C(0)}) + \varepsilon_+(0)q^{Q_B(0)}$ because $Q_D(0) = Q_C(0) = 1$ cancels $q^{Q_D(0)} - q^{Q_C(0)} = 0$;
+  \item for $m \le -1$, $\varepsilon_+(m) = -1$ and $\varepsilon_-(m) = +1$, so $-(-1)(q^{Q_A(m)} + q^{Q_D(m)}) + (-1)(q^{Q_C(m)} + q^{Q_B(m)}) = \varepsilon_-(m)(q^{Q_A(m)} + q^{Q_D(m)} - q^{Q_C(m)}) + \varepsilon_+(m)q^{Q_B(m)}$;
+  \item for $m \ge 1$, $\varepsilon_+(m) = +1$ and $\varepsilon_-(m) = -1$, so $-(q^{Q_A(m)} + q^{Q_D(m)}) + (q^{Q_C(m)} + q^{Q_B(m)}) = \varepsilon_-(m)(q^{Q_A(m)} + q^{Q_D(m)} - q^{Q_C(m)}) + \varepsilon_+(m)q^{Q_B(m)}$.
+\end{itemize}
+Summing over $m \in \mathbb{Z}$ proves~\eqref{eq:r-signed-sum}. At $d = 0$ and $d = 1$, $[q^0]R(q) = 1$ and $[q^1]R(q) = 0$. For every $d \neq 1$, Proposition~\ref{prop:mod48}(ii) shows that at most one branch among $Q_A, Q_B, Q_C, Q_D$ hits $d$, with sign $\pm 1$, so $[q^d]R(q) \in \{-1, 0, 1\}$ for all $d \ge 0$ and $[q^d]R(q) \neq 0 \iff [q^d]S(q) \neq 0$ for all $d \neq 1$. Finally, inspecting the signs $\varepsilon_-(m), -\varepsilon_-(m), \varepsilon_+(m)$ across the eight interleaved residue classes $a(8n+3), \dots, a(8n+10)$ in Table~\ref{tab:eight-branches} yields $+1, -1, +1, -1, +1, -1, +1, -1$, i.e., $[q^{a(n)}]R(q) = (-1)^{n+1}$ for all $n \ge 3$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:strengthenings}]
+\textbf{Part~(i) ($R_{3,1}(q)$).} For every $n \ge 0$, $(1 + q^{2n+1}) - 1 = q^{2n+1}$ gives
+\[
+  \frac{q^{3n+1}}{(-q; q)_{2n+1}} = \frac{q^n}{(-q; q)_{2n}} - \frac{q^n}{(-q; q)_{2n+1}}.
+\]
+Summing over $n \ge 0$ gives $q\,R_{3,1}(q) = R_{1,0}(q) - R_{1,1}(q)$ in $\mathbb{Z}\llbracket q \rrbracket$ (where $[q^0](R_{1,0} - R_{1,1}) = 1 - 1 = 0$). For any $d \ge 0$, write $k := d + 1 \ge 1$, so $[q^d]R_{3,1}(q) = [q^k]R_{1,0}(q) - [q^k]R_{1,1}(q)$. By~\eqref{eq:r10-closed}--\eqref{eq:r11-closed} and Proposition~\ref{prop:mod48}, $[q^k]R_{1,0}(q) \in \{-1, 0, 1\}$ is nonzero iff $48k + 1 = x^2$, whereas $[q^k]R_{1,1}(q) = [q^{k+1}](q R_{1,1}(q)) \in \{-1, 0, 1\}$ is nonzero iff $48(k + 1) - 23 = 48k + 25 = y^2$. If both held for some $k \ge 1$, then $y^2 - x^2 = 24$, whose positive integer solutions $(y, x) \in \{(5, 1), (7, 5)\}$ give either $x^2 = 1 \implies k = 0$ (contradicting $k \ge 1$) or $x^2 = 25 \not\equiv 1 \pmod{48}$. Thus the supports of $R_{1,0}$ and $R_{1,1}$ on $k \ge 1$ are disjoint, proving $[q^d]R_{3,1}(q) \in \{-1, 0, 1\}$ and the exact support criterion $48(d + 1) + 1 = x^2 \lor 48(d + 1) + 25 = y^2$.
+
+\smallskip
+\noindent\textbf{Part~(ii) (Odd-versus-even dichotomy).} For each $k \ge 0$, define in $\mathbb{Z}\llbracket X \rrbracket$:
+\[
+  G_k(X) := \sum_{m=0}^{\infty} \frac{(-1)^m X^{(2k+1)m}}{(-X^2; X^2)_m}.
+\]
+Splitting $m = 2n$ and $m = 2n + 1$ shows that $\mathcal{B}_{\mathrm{even}}(G_k(X)) = R_{2k+1,\,0}(q)$. Moreover, for $k \ge 1$ and $m \ge 1$, $(1 + X^{2m}) - 1 = X^{2m}$ gives
+\[
+  (-1)^m \frac{X^{(2k+1)m}}{(-X^2; X^2)_m} = (-1)^m \frac{X^{(2k-1)m}}{(-X^2; X^2)_{m-1}} - (-1)^m \frac{X^{(2k-1)m}}{(-X^2; X^2)_m},
+\]
+whence re-indexing $m - 1$ yields the step-$1$ linear recurrence
+\begin{equation}\label{eq:gk-rec}
+  G_k(X) = 2 - (1 + X^{2k-1})\,G_{k-1}(X) \qquad (k \ge 1),
+\end{equation}
+whose $k = 1$ instance $G_0(X) = (1 + X)^{-1}(2 - G_1(X))$ was recorded as a conjectural generating function by Bala on January~19, 2025 in OEIS A143062~\cite{SomosCross}. Iterating~\eqref{eq:gk-rec} expresses $G_k(X) = C_k(X) + (-1)^k P_k(X)\,G_0(X)$, where $P_k(X) := \prod_{i=1}^{k} (1 + X^{2i-1})$ is a polynomial of degree $\sum_{i=1}^{k}(2i - 1) = k^2$, $C_0(X) = 0$, and $C_k(X) = 2 - (1 + X^{2k-1})C_{k-1}(X)$ has degree $k^2 - 1$ for every $k \ge 1$.
+
+For~(c), whenever $d > \lfloor k^2 / 2 \rfloor$, we have $2d \ge k^2 + 1 > \deg C_k$, so $[q^d]R_{2k+1,\,0}(q) = [X^{2d}]G_k(X) = (-1)^k [X^{2d}]\bigl(P_k(X) G_0(X)\bigr)$. Expanding $P_k(X) = \sum_{S \subseteq \{1,\dots,k\}} X^{\sum_{i \in S}(2i-1)}$ expresses $P_k(X) G_0(X)$ as the sum of $2^k$ shifted copies of $G_0(X)$. Since $[X^m]G_0(X) \in \{-1, 0, 1\}$ for every $m \ge 0$ by~\eqref{eq:g0-fine}, each shifted copy contributes at most~$1$ in absolute value at $X^{2d}$, proving $-2^k \le [q^d]R_{2k+1,\,0}(q) \le 2^k$.
+
+For~(a), $k = 0$ ($R_{1,0}(q) = \mathcal{B}_{\mathrm{even}}(G_0(X))$) follows directly from~\eqref{eq:g0-fine} (\texttt{coeff\_\allowbreak gSeries\_\allowbreak zero\_\allowbreak unit}), and $k = 1$ ($R_{3,0}(q) = R(q)$) is already established by Theorem~\ref{thm:false-theta}(ii). For $k \in \{2, 3\}$, subset sums of $\{1, 3, \dots, 2k - 1\}$ are pairwise distinct ($S_2 = \{0, 1, 3, 4\}$, $S_3 = \{0, 1, 3, 4, 5, 6, 8, 9\}$), so $[X^s]P_k(X) \in \{0, 1\}$ with $\deg P_k \le 9$ and $\deg C_k \le 8$. In~\eqref{eq:g0-fine}, the nonzero exponents $e_0 < e_1 < e_2 < \dots$ of $G_0(X)$ ($0, 1, 2, 5, 7, 12, 15, 22, 26, 35, \dots$) carry strictly alternating signs $[X^{e_r}]G_0(X) = (-1)^r$, and from $e_5 = 12$ onward consecutive same-sign gaps satisfy $e_{2j+2} - e_{2j} = 3j + 2 \ge 11 > 9$ ($j \ge 3$, starting at $e_8 - e_6 = 26 - 15 = 11$) and $e_{2j+3} - e_{2j+1} = 3j + 4 \ge 10 > 9$ ($j \ge 2$, starting at $e_7 - e_5 = 22 - 12 = 10$). For every $d \ge 12$ ($2d \ge 24 > 9 + 7 = 16 > \deg C_k$), the window $[2d - 9, 2d]$ lies strictly above $e_4 = 7$ and therefore contains at most two exponents of $G_0(X)$, which must be adjacent ($e_r$ and $e_{r+1}$) with opposite signs $+1$ and $-1$, forcing $[q^d]R_{2k+1,0}(q) = (-1)^k[X^{2d}](P_k(X)G_0(X)) \in \{-1, 0, 1\}$. For $0 \le d < 12$ ($2d \le 22$), replacing $G_0(X)$ by its four-term $j < 4$ truncation (\texttt{fineTrunc4}, exact through degree~$25$ since $j = 4$ begins at $X^{26}$) reduces $C_k(X) + (-1)^k P_k(X) G_0(X)$ to an explicit polynomial whose even-degree coefficients at $0 \le d \le 11$ lie in $\{-1, 0, 1\}$ (\texttt{coeff\_\allowbreak gSeries\_\allowbreak two\_\allowbreak unit} and \texttt{coeff\_\allowbreak gSeries\_\allowbreak three\_\allowbreak unit} in \texttt{FalseTheta.\allowbreak lean}).
+
+For~(b), at $k = 4$ ($a = 9$), the subset-sum coincidence $1 + 7 = 3 + 5 = 8$ gives $[X^8]P_4(X) = 2$ with $\deg P_4 = 16$ and $\deg C_4 = 15$. At $d = 67$ ($2d = 134 > 15$), the window $[134 - 16, 134] = [118, 134]$ contains the single pentagonal exponent $e_{18} = 9(27 + 1)/2 = 126$ ($[X^{126}]G_0 = +1$, flanked by $e_{17} = 117 < 118$ and $e_{19} = 145 > 134$), with $134 - 126 = 8$, yielding $[q^{67}]R_{9,0}(q) = [X^8]P_4(X) \cdot [X^{126}]G_0(X) = 2$. For~(d), truncating $R_{2,0}(q) = \sum_{n=0}^{3} q^{2n}/(-q; q)_{2n} \pmod{q^7}$ gives $1 + q^2 - q^3 + q^4 - q^5 + 2q^6$, so $[q^6]R_{2,0}(q) = 2$.
+\end{proof}
+
+\begin{remark}[Persistence for every $k \ge 4$ and finite-prefix observations]\label{rem:persistence}
+Comparator declaration \texttt{parametric\_odd\_false\_theta\_dichotomy} (\#11) formally proves the four statements of Theorem~\ref{thm:strengthenings}(ii). Analytically, the exit from $\{-1, 0, 1\}$ persists for \emph{every} $k \ge 4$: writing $P_k(X) = P_4(X)\prod_{i=5}^{k}(1 + X^{2i-1})$ multiplies $P_4(X)$ by factors with nonnegative coefficients, so $[X^8]P_k(X) \ge [X^8]P_4(X) = 2$. In $G_0(X) = \sum_{j \ge 0}(X^{u_j} - X^{v_j})$ with $u_j = j(3j + 1)/2$ and $v_j = u_j + 2j + 1$, choosing $j = 4m > k^2$ yields an even positive pentagonal exponent $e = u_{4m} = 2m(12m + 1) > k^2$ flanked by $v_{4m-1} = e - 4m < e + 8 - k^2$ and $v_{4m} = e + 8m + 1 > e + 8$, isolating $e$ inside $[e + 8 - \deg P_k,\, e + 8]$ and giving $[q^{(e+8)/2}]R_{2k+1,0}(q) = (-1)^k [X^8]P_k(X)$, hence $|[q^{(e+8)/2}]R_{2k+1,0}(q)| \ge 2$ infinitely often. Separately, finite prefix computations in \texttt{verify/\allowbreak check\_\allowbreak a377979.\allowbreak py} verify that $d = 67$ and $d = 6$ are the earliest degrees outside $\{-1, 0, 1\}$ for $R_{9,0}(q)$ and $R_{2,0}(q)$, and observe $\max_{d \le 60}|[q^d]R_{2,0}(q)| = 556$ (reaching $[q^{400}]R_{2,0}(q) = 1{,}552{,}050{,}243 \approx 1.55 \times 10^9$ at $d = 400$) as finite numerical evidence rather than a proved unboundedness theorem.
+\end{remark}
+
+\begin{table}[htbp]
+\centering
+\caption{\raggedright Coefficient regimes across $R_{a,\,\varepsilon}(q)$ in $\mathbb{Z}\llbracket q \rrbracket$, distinguishing Lean comparator target~\#11, Remark~\ref{rem:persistence}, and finite prefix checks in \texttt{verify/check\_a377979.py} (including earliest non-$\{-1,0,1\}$ degrees).}\label{tab:dichotomy}
+{\scriptsize
+\setlength{\tabcolsep}{1.6pt}
+\begin{tabular}{@{}llll@{}}
+\toprule
+Series Family & Reduction / Mechanism & Coefficient Range / Bound & Non-$\{-1,0,1\}$ Status \\
+\midrule
+$R_{1,0}(q)$ (A154293) & $48d + 1 = x^2$ sum~\eqref{eq:r10-closed} & $\{-1, 0, 1\}$ ($d \ge 0$) & None \\
+$R_{1,1}(q)$ (A268539) & $48d + 25 = y^2$ sum~\eqref{eq:r11-closed} & $\{-1, 0, 1\}$ ($d \ge 0$) & None \\
+$R_{3,0}(q) = R(q)$ & $2 - R_{1,0} + q R_{1,1}$~\eqref{eq:r-master2} & $\{-1, 0, 1\}$ ($d \ge 0$, $+ - + -$) & None ($[q^1]R = 0$) \\
+$R_{3,1}(q)$ & $q^{-1}(R_{1,0} - R_{1,1})$ & $\{-1, 0, 1\}$ ($d \ge 0$, \#10) & None \\
+$R_{2k+1,0}(q)$ ($k \le 3$) & $C_k + (-1)^k P_k G_0$ ($[X^s]P_k{\le}1$) & $\{-1, 0, 1\}$ ($d \ge 0$, \#11) & None \\
+$R_{9,0}(q)$ ($k = 4$) & $[X^8]P_4 = 2$ ($1{+}7{=}3{+}5{=}8$) & $[-16, 16]$ ($d > 8$, \#11) & $[q^{67}]R_{9,0} = 2$ (\#11; earliest: Python) \\
+$R_{2k+1,0}(q)$ ($k \ge 4$) & $[X^8]P_k \ge 2$, $\deg C_k = k^2 - 1$ & $[-2^k, 2^k]$ ($d{>}\lfloor k^2/2\rfloor$, \#11) & \begin{tabular}[t]{@{}l@{}}$|[q^d]| \ge 2$ (infinitely\\many $d$, Rem.~\ref{rem:persistence})\end{tabular} \\
+$R_{2,0}(q)$ (even $a=2$) & Unit inverse $\bmod\,q^7$ & $556$ ($d{\le}60$); ${\sim}1.55{\cdot}10^9$ ($d{=}400$) & $[q^6]R_{2,0} = 2$ (\#11; earliest: Python) \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\section{Formalization in Lean 4}\label{sec:formal}
+
+The Lean~4 formalization targets toolchain \texttt{lean\allowbreak prover/\allowbreak lean4:\allowbreak v4.36.0} and Mathlib version \texttt{v4.36.0} (commit \texttt{fc\allowbreak 4f\allowbreak 59\allowbreak e5\allowbreak 77\allowbreak fe\allowbreak b1\allowbreak a4\allowbreak 95\allowbreak 66\allowbreak 71\allowbreak bc\allowbreak 04\allowbreak ac\allowbreak 18\allowbreak aa\allowbreak af\allowbreak 8c\allowbreak d8\allowbreak 42})~\cite{Mathlib20,WangPent26}, using Lean's \texttt{module} system with \texttt{auto\allowbreak Implicit = false} and \texttt{relaxed\allowbreak Auto\allowbreak Implicit = false}. Shared definitions live in \texttt{A377979/\allowbreak Defs.\allowbreak lean}, matching the specification block of \texttt{Challenge.\allowbreak lean} token for token so \texttt{Solution.\allowbreak lean} never imports \texttt{Challenge.\allowbreak lean}'s \texttt{sorry} placeholders:
+\begin{enumerate}[leftmargin=2em]\setlength{\rightskip}{0pt plus 2.5em}
+  \item \textbf{Comparator-selected declarations (\texttt{comparator.json}):} In namespace \texttt{OeisA377979}, \texttt{comparator.json} selects all $12$ target declarations listed in Table~\ref{tab:comparator} between \texttt{Challenge.\allowbreak lean} and \texttt{Solution.\allowbreak lean} (where \texttt{A377979/\allowbreak Main\allowbreak Theorems.\allowbreak lean} is the assembly declaration site \texttt{public import}-ed and re-exported by \texttt{Solution.\allowbreak lean}). All $12$ declarations are proved without \texttt{sorry} and without native-code evaluation tactics, and their axiom footprints are verified externally by \texttt{comparator} and \texttt{leanchecker} against \texttt{permitted\_\allowbreak axioms} (\texttt{propext}, \texttt{Classical.\allowbreak choice}, and \texttt{Quot.\allowbreak sound}).
+  \item \textbf{Internal proof modules (\texttt{A377979/}):}
+  \begin{itemize}[leftmargin=1.5em]\setlength{\rightskip}{0pt plus 2.5em}
+    \item \texttt{A377979/\allowbreak Partial\allowbreak Euler.\allowbreak lean} (imports \texttt{Defs}): establishes multipliability and single-valued convergence of $U(q)$ (\texttt{partial\_\allowbreak euler\_exists\_unique}, \#1), then proves Rothe's finite Cauchy polynomial specialized at $(X^2, X^3)$, combines \texttt{HasProd.\allowbreak even\_\allowbreak mul\_\allowbreak odd} with \texttt{eval\allowbreak Neg\allowbreak Hom} applied to \texttt{pentagonal\allowbreak Series} $\mathbb{Z}$~\cite{WangPent26} to prove Proposition~\ref{prop:master1}, and extracts even degrees (\texttt{even\allowbreak Bisect}) to obtain the bilateral theta half of \#8.
+    \item \texttt{A377979/\allowbreak Mod48\allowbreak Quadratics.\allowbreak lean} (imports \texttt{Defs}): proves the modulo-$48$ square completions~\eqref{eq:mod48-ad}--\eqref{eq:mod48-cb}, the $X^2 - Y^2 = 24$ collision analysis at $d = 1$ (Proposition~\ref{prop:mod48}), strict monotonicity of the $8$-branch interleaving $p : \mathbb{N} \to \mathbb{N}$, and the degree-$9$ recurrence cancellation for \texttt{ogfNumer} and \texttt{ogfDenom}, yielding \#3--\#6 and the discriminant half of \#8.
+    \item \texttt{A377979/\allowbreak False\allowbreak Theta.\allowbreak lean} (imports \texttt{Defs}, \texttt{Mod48\allowbreak Quadratics}, and \texttt{Partial\allowbreak Euler}): proves the shifted $q$-Pochhammer unit recurrences (\texttt{omega\allowbreak Series}, \texttt{phi\allowbreak Series}), Rogers--Fine pentagonal reduction (\texttt{omega\allowbreak Series\_\allowbreak zero\_\allowbreak eq\_\allowbreak mk\allowbreak Triangular\_\allowbreak fine\allowbreak Term}), and parity bisection (\texttt{hasSum\_r10}, \texttt{hasSum\_r11}) in \texttt{PowerSeries} $\mathbb{Z}$ for $R_{1,0}(q)$, $R_{1,1}(q)$, and $G_0(X)$ (Proposition~\ref{prop:sisters-z}), derives the internal identities $R(q) = 2 - R_{1,0}(q) + q R_{1,1}(q)$ and $q R_{3,1}(q) = R_{1,0}(q) - R_{1,1}(q)$ plus the step-$1$ recurrence~\eqref{eq:gk-rec} (\texttt{gSeries\_succ}), proves \#11 (handling $k = 0$ via Fine's series, $k = 1$ via the $R(q)$ bound, $k = 2, 3$ via \texttt{fineTrunc4} polynomial evaluation for $d < 12$ and sparse windows for $d \ge 12$, plus witnesses $[q^{67}]R_{9,0} = 2$ and $[q^6]R_{2,0} = 2$), and establishes \#2, \#7, and \#9--\#11.
+    \item \texttt{A377979/\allowbreak Audit.\allowbreak lean} (imports \texttt{Mod48\allowbreak Quadratics}) and \texttt{A377979/\allowbreak Main\allowbreak Theorems.\allowbreak lean}: \texttt{Audit.\allowbreak lean} supplies kernel-checked (\texttt{decide}) prefix locks on \texttt{bala\allowbreak Explicit\allowbreak Enumerator} ($0..18$) and \texttt{quad\allowbreak ExpA..D} ($-3..3$), gap-vanishing lemmas, boundary sharpness witnesses, and \texttt{bala\_\allowbreak a377979\_\allowbreak initial\_\allowbreak values\_\allowbreak of\_\allowbreak hasSum} for \#12 (\texttt{bala\_\allowbreak a377979\_\allowbreak initial\_\allowbreak values}), while \texttt{Main\allowbreak Theorems.\allowbreak lean} declares \#2--\#9 and \#12 and publicly re-exports \#1 and \#10--\#11 into \texttt{Solution.\allowbreak lean}.
+  \end{itemize}
+  \item \textbf{Selected statements vs.\ internal helpers and computational checks:} Table~\ref{tab:comparator} records the exact $12$ comparator-selected declarations in \texttt{Challenge.\allowbreak lean}; by contrast, the unbisected step-$1$ identity~\eqref{eq:master1-step1}, the signed expansions~\eqref{eq:r10-closed}--\eqref{eq:g0-fine} of $R_{1,0}$, $R_{1,1}$, and $G_0$, the linear decompositions $R(q) = 2 - R_{1,0}(q) + q R_{1,1}(q)$ and $q R_{3,1}(q) = R_{1,0}(q) - R_{1,1}(q)$ (\#10 selects solely the $\{-1, 0, 1\}$ coefficient range and shifted modulo-$48$ support of $R_{3,1}$), and the $G_k(X)$ polynomial recurrence~\eqref{eq:gk-rec} are unselected internal Lean identities in \texttt{A377979/\allowbreak *.lean}. Outside Lean, Remark~\ref{rem:persistence}'s $k \ge 4$ persistence argument is analytic, while the $Q = q^8$ quintuple-product check (Remark~\ref{rem:quintuple}), strict $+ - + -$ sign alternation on $R_{3,1}(q)$ through degree~$599$, finite prefix checks ($d = 67$ earliest for $R_{9,0}$, $d = 6$ earliest and $\max_{d \le 60}|[q^d]R_{2,0}(q)| = 556$ for $R_{2,0}$), and the $84$-cell fixture in Table~\ref{tab:prefixes} are checked computationally by \texttt{verify/\allowbreak check\_\allowbreak a377979.\allowbreak py}.
+\end{enumerate}
+
+\begin{table}[htbp]
+\centering
+\caption{\raggedright The $12$ declarations in \texttt{Challenge.lean} selected by \texttt{comparator.json} against \texttt{Solution.lean} (assembled in \texttt{A377979/MainTheorems.lean}, which declares \#2--\#9 and \#12 and re-exports \#1 and \#10--\#11 from their supporting modules).}\label{tab:comparator}
+{\scriptsize
+\setlength{\tabcolsep}{1.7pt}
+\begin{tabular}{@{}rllll@{}}
+\toprule
+\# & Declaration in \texttt{OeisA377979} & \begin{tabular}[b]{@{}l@{}}Supporting\\Module(s)\end{tabular} & Statement & Ref. \\
+\midrule
+$1$ & \texttt{partial\_euler\_exists\_unique} & \texttt{PartialEuler} & \texttt{Multipliable} \& $\exists!\,U \in \mathbb{Z}\llbracket q \rrbracket$ & Thm.~\ref{thm:partial-euler} \\
+$2$ & \texttt{enumerator\_and\_false\_theta\_exists\_unique} & \texttt{Mod48}+\texttt{FT} & $\exists!\,a$ \& $\exists!\,R_{a,\varepsilon}$ ($a \ge 1$) & Thms.~\ref{thm:partial-euler}--\ref{thm:false-theta} \\
+$3$ & \texttt{bala\_conjecture\_1\_bounded\_coeffs} & \texttt{Mod48} & $[q^1]S=-2$; $\{-1,0,1\}$ ($d \neq 1$) & Thm.~\ref{thm:partial-euler}(ii) \\
+$4$ & \texttt{bala\_conjecture\_2\_sign\_cycle} & \texttt{Mod48} & $+ + - -$ on $[q^{a(n)}]S$ ($n \ge 3$) & Thm.~\ref{thm:partial-euler}(ii) \\
+$5$ & \texttt{bala\_conjecture\_3\_quasi\_polynomial} & \texttt{Mod48} & Period-$8$ quadratics ($n \ge 2$) & Thm.~\ref{thm:partial-euler}(iii) \\
+$6$ & \texttt{bala\_conjecture\_4\_rational\_ogf} & \texttt{Mod48} & Unit $D$, $A_{\mathrm{ogf}} D = N$, $N D^{-1}$ & Thm.~\ref{thm:partial-euler}(iii) \\
+$7$ & \texttt{bala\_conjecture\_5\_false\_theta\_support} & \texttt{FalseTheta} & $R, S$ support match ($d \neq 1$) & Thm.~\ref{thm:false-theta}(i) \\
+$8$ & \texttt{bala\_partial\_euler\_bilateral\_theta\_and\_mod48} & \texttt{PE}+\texttt{Mod48} & Theta~\eqref{eq:s-bilateral} \& mod-$48$ squares & Thm.~\ref{thm:partial-euler}(i) \\
+$9$ & \texttt{bala\_false\_theta\_exact\_coeffs\_and\_alternating\_signs} & \texttt{FalseTheta} & $\{-1,0,1\}$, $+ - + -$,~\eqref{eq:r-signed-sum} & Thm.~\ref{thm:false-theta}(ii) \\
+$10$ & \texttt{bala\_false\_theta\_companion\_r31} & \texttt{FalseTheta} & $R_{3,1}$ range \& mod-$48$ support & Thm.~\ref{thm:strengthenings}(i) \\
+$11$ & \texttt{parametric\_odd\_false\_theta\_dichotomy} & \texttt{FalseTheta} & \begin{tabular}[t]{@{}l@{}}$k \le 3$, $R_{9,0}[67]$, $R_{2,0}[6]$,\\$\pm 2^k$ ($d > \lfloor k^2/2 \rfloor$)\end{tabular} & Thm.~\ref{thm:strengthenings}(ii) \\
+$12$ & \texttt{bala\_a377979\_initial\_values} & \texttt{Audit} & $22$ prefix checks ($a$, $S$, $R$) & Tab.~\ref{tab:prefixes} \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\section{Computational methods and reproducibility}\label{sec:comp}
+
+As an independent non-Lean cross-check sharing zero code with the Lean modules, the standalone script \texttt{verify/\allowbreak check\_\allowbreak a377979.\allowbreak py} uses Python's standard-library \texttt{int} and \texttt{fractions.\allowbreak Fraction} arithmetic (zero floating-point operations in all mathematical computations, with \texttt{time.\allowbreak perf\_\allowbreak counter} used solely for elapsed-time logging, and zero third-party dependencies) at default bounds $N_S = 2000$ and $N_R = 600$ to execute $14$ exact checks (recorded in \texttt{verify/\allowbreak verification-\allowbreak results.\allowbreak json}):
+\begin{itemize}[leftmargin=2em]
+  \item incremental unit inversion of $S(q)$ through $q^{2000}$ ($102$ nonzero exponents), matching all $66$ published terms of OEIS A377979 ($0, 1, 3, \dots, 825$, attributed under CC BY-SA 4.0 to The OEIS Foundation Inc.~\cite{Bala377979}), step-$1$ pentagonal identity~\eqref{eq:master1-step1} through $X^{1200}$, bilateral theta sum~\eqref{eq:s-bilateral} through $q^{2000}$, Schur--Bressoud $q$-binomial identities ($0 \le n \le 10$), and the $Q = q^8$ quintuple-product decomposition $S(q) = J_1(q) + J_2(q)$ through $q^{600}$ ($0$ mismatches);
+  \item modulo-$48$ square-completion identities~\eqref{eq:mod48-ad}--\eqref{eq:mod48-cb} and sole cross-branch collision at $d = 1$ across $-50 \le m \le 50$, all four December~2024 conjectures of Bala on $S(q)$ and $a(n)$ through $q^{2000}$ ($100$ nonzero terms from $q^3$ onward, all $8$ modulo-$8$ quadratics, and exact rational o.g.f.\ through $x^{102}$), and exact rational tail bounds at $x = 1/2$ alongside the $n = 0$ boundary check $12 \cdot 0^2 + 5 \cdot 0 + 1 = 1 \neq 0 = a(1)$ and the $84$-cell Table~\ref{tab:prefixes} fixture ($0 \le d \le 13$ across all $6$ series);
+  \item Bala's January~2025 support conjecture $\operatorname{supp}(R) = \operatorname{supp}(S) \setminus \{1\}$ through $q^{600}$ ($55$ nonzero exponents), $R(q) = 2 - R_{1,0}(q) + q R_{1,1}(q)$, signed expansion~\eqref{eq:r-signed-sum}, and strict $+ - + -$ sign alternation through $q^{600}$, Fine's pentagonal false-theta identity~\eqref{eq:g0-fine} and the $k = 1$ relation $2 - G_1(X) = (1 + X)G_0(X)$ through $X^{600}$, companion $R_{3,1}(q)$ ($\{-1, 0, 1\}$ range and $+ - + -$ alternation across $55$ nonzero terms through $q^{599}$), and the four-part parametric check across $k \in \{0, 1, 2, 3, 4, 5\}$ through $q^{250}$ (verifying $\{-1, 0, 1\}$ on $0 \le d \le 250$ for $k \le 3$, finding $d = 67$ with $[q^{67}]R_{9,0}(q) = 2$ as the earliest non-$\{-1, 0, 1\}$ term at $k = 4$, checking $-2^k \le [q^d]R_{2k+1,0}(q) \le 2^k$ on $\lfloor k^2/2 \rfloor < d \le 250$ for $1 \le k \le 5$, and evaluating $R_{2,0}(q)$ through $q^{400}$ with $[q^6]R_{2,0}(q) = 2$ verified as the earliest non-$\{-1, 0, 1\}$ term, $\max_{d \le 60}|[q^d]R_{2,0}(q)| = 556$, and $[q^{400}]R_{2,0}(q) = 1{,}552{,}050{,}243$);
+  \item $13$ deliberate single-parameter perturbation failing controls under \texttt{--selftest} (including dropping $(1 - q)$, omitting $d \neq 1$ or $\setminus \{1\}$, dropping $1 \le n$ on $a(8n+1)$, perturbing $+ + - -$ or $+ - + -$ signs, and falsely asserting $R_{9,0}(q)$ stays in $\{-1, 0, 1\}$ above $d = 8$), all $13/13$ rejected.
+\end{itemize}
+From the repository root, the Lean and Python checks run via:
+\begin{verbatim}
+  lake exe cache get
+  lake build Challenge Solution A377979
+  lake env leanchecker -v Challenge
+  lake env leanchecker -v Solution
+  python verify/check_a377979.py --n-s 2000 --n-r 600 --selftest
+\end{verbatim}
+
+\section{Related work and status of the problem}\label{sec:related}
+
+\noindent\textbf{Originator entry and OEIS status.} Peter Bala authored OEIS A377979~\cite{Bala377979} on December~16, 2024 and appended the false-theta observation on January~21, 2025. Inspecting live OEIS JSON and the archival repository \texttt{oeis/\allowbreak oeisdata} at commit \texttt{21\allowbreak ab\allowbreak b8\allowbreak ec\allowbreak 2c\allowbreak 2a\allowbreak 8c\allowbreak b5\allowbreak 6f\allowbreak 47\allowbreak 6f\allowbreak 89\allowbreak 20\allowbreak dc\allowbreak ee\allowbreak 87\allowbreak 2c\allowbreak fe\allowbreak 4f\allowbreak 7f} (\texttt{seq/\allowbreak A377/\allowbreak A377979.\allowbreak seq}, blob \texttt{41\allowbreak a6\allowbreak 32\allowbreak 75\allowbreak b1\allowbreak 72\allowbreak cc\allowbreak 7b\allowbreak 8c\allowbreak 9c\allowbreak d3\allowbreak bd\allowbreak fe\allowbreak e8\allowbreak 7f\allowbreak ba\allowbreak 51\allowbreak 36\allowbreak ea\allowbreak f3}) on December~13, 2026 confirmed that OEIS A377979 stands at \texttt{revision = 19} (\texttt{2025-\allowbreak 01-\allowbreak 29T\allowbreak 22:31:11-\allowbreak 05:00}) with zero citations, zero external links, and explicit \texttt{Conjectures:}, \texttt{The following are conjectural:}, and \texttt{It appears that} headers on all five statements, cross-referencing N.~J.~A.~Sloane's A033577, A033578, and A268539~\cite{SloaneCross}, Robert~G.~Wilson~v's A244806 and Vincenzo Librandi's A152749~\cite{LibrandiWilson}, and Michael Somos's A204221~\cite{SomosCross} (alongside Bala's A379212~\cite{Bala377979} and Vladimir Joseph Stephan Orlovsky's A154293~\cite{Orlovsky154293}). Auto-generated sequence miners in \texttt{archmage\allowbreak irvine/\allowbreak joeis} (\texttt{A377979.\allowbreak java} at \texttt{f4\allowbreak 77\allowbreak 8f\allowbreak fe\allowbreak 5e\allowbreak 76}) and \texttt{loda-\allowbreak lang/\allowbreak loda-\allowbreak programs} (\texttt{A377979.\allowbreak asm} at \texttt{d9\allowbreak 7d\allowbreak 84\allowbreak d2\allowbreak 2f\allowbreak 6a}) encode conjectural recurrences without proofs. Because OEIS is an editable database, no priority claim is inferred from OEIS metadata.
+
+\smallskip
+\noindent\textbf{Classical $q$-series and sister-sequence literature.} Every classical building block used in Sections~\ref{sec:partial-euler}--\ref{sec:false-theta} belongs to established $q$-series literature: Euler~\cite{Euler48} proved the pentagonal number theorem; Rothe~\cite[Zweyter Theil, Vorrede, pp.~xxix--xxx]{Rothe11} gave the finite $q$-binomial Cauchy polynomial specialized in Proposition~\ref{prop:master1}, while Watson~\cite{Watson29} (cf.\ Hirschhorn~\cite{Watson29} on independent formulations) and Slater~\cite[identities~\#39/\#83 and~\#38/\#86]{Slater52} (with Jackson~\cite[p.~170]{Jackson28} giving an antecedent to~\#39/\#83 only) account for the Euler-product-multiplied $Q = q^8$ factors in Remark~\ref{rem:quintuple}; Rogers~\cite{Rogers17}, Slater~\cite{Slater52} (both her 1951 transformation paper and her 1952 compendium), Fine~\cite[Secs.~9 and~14]{Fine88} (recording the pentagonal false-theta series $G_0(X)$, OEIS A143062~\cite{SomosCross}, where Peter Bala's January~19, 2025 comment on \texttt{seq/\allowbreak A143/\allowbreak A143062.\allowbreak seq} at \texttt{oeis/\allowbreak oeisdata@\allowbreak 21abb8ec\allowbreak 2c2a8cb5\allowbreak 6f476f89\allowbreak 20dcee87\allowbreak 2cfe4f7f} gives the $k = 1$ case of~\eqref{eq:gk-rec}), and Warnaar~\cite{Warnaar03} developed the Bailey-pair and partial/false-theta framework; Andrews, Askey, and Roy~\cite[p.~591, Ex.~6(c)--(d)]{AAR99} record the partial-Euler expansions for OEIS A204221 and A379212; Mc~Laughlin, Sills, and Zimmer~\cite[Eq.~(S.38), p.~16]{MSZ08} give the partial-Euler identity for sister OEIS A268539; and Berndt, Kim, and Yee~\cite[Thm.~3.2]{BKY10} prove the quadratic false-theta expansion of $R_{1,0}(q)$ (OEIS A154293).
+
+\smallskip
+\noindent\textbf{Proof-assistant formalizations of sister sequences and $q$-series.} While OEIS A377979 has zero prior formalizations in \texttt{lefttosolve2/\allowbreak open-\allowbreak math-\allowbreak agents}~\cite{OMA26} (\texttt{main} commit \texttt{f6\allowbreak 8f\allowbreak 59\allowbreak b2\allowbreak 89\allowbreak 32\allowbreak dd\allowbreak f5\allowbreak 91\allowbreak 6b\allowbreak 36\allowbreak e9\allowbreak e8\allowbreak d6\allowbreak 78\allowbreak 6e\allowbreak 6d\allowbreak 0f\allowbreak 88\allowbreak b1}), both $a = 1$ sisters are formalized there and are credited explicitly:
+\begin{itemize}[leftmargin=2em]\setlength{\rightskip}{0pt plus 4em}
+  \item \texttt{proofs/\allowbreak oeis-\allowbreak a268539.\allowbreak lean}~\cite{OMA26} (blob \texttt{e3\allowbreak 81\allowbreak 4f\allowbreak 99\allowbreak 3d\allowbreak 3a\allowbreak 57\allowbreak d2\allowbreak 11\allowbreak 84\allowbreak 5e\allowbreak e0\allowbreak 79\allowbreak d4\allowbreak 76\allowbreak 87\allowbreak c0\allowbreak 43\allowbreak c2\allowbreak 2f}, merged in PR~\texttt{\#68494} at \texttt{51\allowbreak ee\allowbreak 4d\allowbreak c3\allowbreak e5\allowbreak 04\allowbreak 70\allowbreak 76\allowbreak ee\allowbreak ff\allowbreak fe\allowbreak bf\allowbreak 22\allowbreak c5\allowbreak 7b\allowbreak da\allowbreak 98\allowbreak d3\allowbreak 82\allowbreak ec} and updated in merged PR~\texttt{\#147521} at \texttt{59\allowbreak 89\allowbreak 66\allowbreak 06\allowbreak 50\allowbreak c8\allowbreak bb\allowbreak 6b\allowbreak 64\allowbreak f5\allowbreak 1b\allowbreak 39\allowbreak 31\allowbreak ac\allowbreak 2e\allowbreak cd\allowbreak 41\allowbreak 4a\allowbreak cc\allowbreak 0a}, proving $[X^k]R_{1,1}(X) \neq 0 \iff \texttt{IsSquare}(48k + 25)$ over \texttt{PowerSeries} $\mathbb{Q}$ for \texttt{statements/\allowbreak oeis-\allowbreak a268539.\allowbreak lean} blob \texttt{1d\allowbreak 45\allowbreak e6\allowbreak ad\allowbreak 12\allowbreak 91\allowbreak 3d\allowbreak 92\allowbreak d2\allowbreak a9\allowbreak 81\allowbreak c1\allowbreak 26\allowbreak 50\allowbreak 37\allowbreak df\allowbreak 15\allowbreak 10\allowbreak 45\allowbreak d2});
+  \item \texttt{proofs/\allowbreak oeis-\allowbreak a154293.\allowbreak lean}~\cite{OMA26} (blob \texttt{ad\allowbreak 88\allowbreak 85\allowbreak 70\allowbreak a9\allowbreak 21\allowbreak a7\allowbreak 4c\allowbreak 00\allowbreak 44\allowbreak 16\allowbreak c0\allowbreak da\allowbreak db\allowbreak 01\allowbreak de\allowbreak 0f\allowbreak c6\allowbreak 51\allowbreak 73}, merged in PR~\texttt{\#13223} at \texttt{b2\allowbreak 4e\allowbreak ad\allowbreak 82\allowbreak f9\allowbreak 4d\allowbreak 2d\allowbreak 38\allowbreak 41\allowbreak 62\allowbreak 6a\allowbreak 47\allowbreak 21\allowbreak a3\allowbreak ff\allowbreak a9\allowbreak f7\allowbreak d0\allowbreak 51\allowbreak f3} for \texttt{statements/\allowbreak oeis-\allowbreak a154293.\allowbreak lean} blob \texttt{e6\allowbreak 7a\allowbreak fd\allowbreak d5\allowbreak 84\allowbreak dd\allowbreak 04\allowbreak f2\allowbreak c9\allowbreak ba\allowbreak 32\allowbreak cc\allowbreak df\allowbreak 9d\allowbreak 35\allowbreak 99\allowbreak 6e\allowbreak cb\allowbreak 9d\allowbreak ce}, proving Pol's sequence relation and Mathar's rational g.f., alongside open statement PR~\texttt{\#13197} at head \texttt{f8\allowbreak ad\allowbreak c1\allowbreak 95\allowbreak 40\allowbreak ac\allowbreak 34\allowbreak b2\allowbreak 9c\allowbreak 49\allowbreak 23\allowbreak 86\allowbreak 9b\allowbreak 6d\allowbreak c3\allowbreak 6d\allowbreak c7\allowbreak f3\allowbreak 4e\allowbreak 6c}).
+\end{itemize}
+{\setlength{\rightskip}{0pt plus 2.5em}Our formalization builds on Mathlib \texttt{v4.36.0}~\cite{Mathlib20} and Weiyi Wang's module \texttt{Pentagonal/\allowbreak PowerSeries.\allowbreak lean}~\cite{WangPent26} (commit \texttt{fc\allowbreak 4f\allowbreak 59\allowbreak e5\allowbreak 77\allowbreak fe\allowbreak b1\allowbreak a4\allowbreak 95\allowbreak 66\allowbreak 71\allowbreak bc\allowbreak 04\allowbreak ac\allowbreak 18\allowbreak aa\allowbreak af\allowbreak 8c\allowbreak d8\allowbreak 42}). Related independent $q$-series, Bailey-pair, and quintuple-product formalizations appear in Lau, Lee, and Ono's \texttt{AxiomMath/\allowbreak Rogers\allowbreak Ramanujan}~\cite{LLO26} (\texttt{arXiv:\allowbreak 2607.\allowbreak 01544v3}, commit \texttt{dd\allowbreak 2a\allowbreak d2\allowbreak fe\allowbreak 53\allowbreak 2b\allowbreak 84\allowbreak a1\allowbreak 89\allowbreak 81\allowbreak 2a\allowbreak 30\allowbreak e3\allowbreak d3\allowbreak ae\allowbreak c1\allowbreak 5a\allowbreak 87\allowbreak eb\allowbreak 60}, modules \texttt{QTheory/\allowbreak Binomial\allowbreak Theorem.\allowbreak lean}, \texttt{QTheory/\allowbreak Bailey.\allowbreak lean}, and \texttt{QTheory/\allowbreak Pentagonal.\allowbreak lean}), \texttt{tomdif/\allowbreak Ramanujan\allowbreak Lean}~\cite{RamanujanLean26} (commit \texttt{f8\allowbreak 0e\allowbreak da\allowbreak 88\allowbreak cf\allowbreak dc\allowbreak 57\allowbreak 3a\allowbreak b5\allowbreak 0c\allowbreak 1c\allowbreak cb\allowbreak 0c\allowbreak 67\allowbreak d4\allowbreak 17\allowbreak 96\allowbreak da\allowbreak 48\allowbreak 9c}, modules \texttt{ALJacobi.\allowbreak lean}, \texttt{ALQuint.\allowbreak lean}, and \texttt{ALTheta.\allowbreak lean}), and five entries in the Isabelle/HOL Archive of Formal Proofs (\texttt{2026-10-26} release tarballs: \texttt{Pentagonal\_\allowbreak Number\_\allowbreak Theorem}, \texttt{Combinatorial\_\allowbreak Q\_\allowbreak Analogues}, and \texttt{Euler\_\allowbreak Partition}~\cite{AFPPent26}, plus \texttt{Rogers\_\allowbreak Ramanujan} and \texttt{Theta\_\allowbreak Functions}~\cite{AFPRRTheta26}). Accordingly, zero mathematical or formalization priority is claimed for Proposition~\ref{prop:sisters-z}.\par}
+
+\smallskip
+\noindent\textbf{Scope of prior-art verification (December 13, 2026).} Searches conducted on December~13, 2026 (including an independent second-model audit by \texttt{gemini-4-neon}) queried \texttt{oeis/\allowbreak oeisdata} and live OEIS JSON across $10$ sequence entries and $15$ global author/invariant searches; the Palomar Formalization Registry (\texttt{data.\allowbreak palomar-\allowbreak registry.\allowbreak org/\allowbreak api/\allowbreak v1/\allowbreak results} across \texttt{A377979}, \texttt{377979}, \texttt{Oeis\allowbreak A377979}, \texttt{oeis-\allowbreak a377979}, \texttt{oeis\_\allowbreak a377979}, \texttt{A268539}, \texttt{A204221}, \texttt{A154293}, \texttt{Peter Bala} [$19$ unrelated entries], \texttt{Bala} [$21$ unrelated supercongruence and periodicity entries], \texttt{quintuple product}, \texttt{false theta}, \texttt{partial Euler}, and \texttt{Slater}, plus \texttt{recent.\allowbreak json} [$200$ entries] and \texttt{feed.\allowbreak xml}); \texttt{Chaloupe\allowbreak Music/\allowbreak lean-\allowbreak proof-\allowbreak index}~\cite{LeanProofIndex26} at \texttt{93\allowbreak c1\allowbreak 04\allowbreak 47\allowbreak 3b\allowbreak 54\allowbreak 01\allowbreak 9f\allowbreak 60\allowbreak a7\allowbreak 54\allowbreak 91\allowbreak e6\allowbreak 8d\allowbreak 61\allowbreak 9c\allowbreak 8b\allowbreak 67\allowbreak 55\allowbreak 54}; \texttt{google-\allowbreak deepmind/\allowbreak formal-\allowbreak conjectures} at \texttt{81\allowbreak d5\allowbreak b5\allowbreak bf\allowbreak 29\allowbreak 7e\allowbreak 57\allowbreak ff\allowbreak 74\allowbreak 09\allowbreak 2e\allowbreak f5\allowbreak 58\allowbreak d6\allowbreak 66\allowbreak 78\allowbreak 14\allowbreak c5\allowbreak 80\allowbreak 9c}; \texttt{lefttosolve2/\allowbreak open-\allowbreak math-\allowbreak agents}~\cite{OMA26} at \texttt{f6\allowbreak 8f\allowbreak 59\allowbreak b2\allowbreak 89\allowbreak 32\allowbreak dd\allowbreak f5\allowbreak 91\allowbreak 6b\allowbreak 36\allowbreak e9\allowbreak e8\allowbreak d6\allowbreak 78\allowbreak 6e\allowbreak 6d\allowbreak 0f\allowbreak 88\allowbreak b1}; \texttt{Foundation-0/\allowbreak math0} at \texttt{a3\allowbreak 08\allowbreak c8\allowbreak d4\allowbreak 27\allowbreak 0c\allowbreak 01\allowbreak 3f\allowbreak f3\allowbreak 27\allowbreak 54\allowbreak 9e\allowbreak ca\allowbreak 8f\allowbreak 74\allowbreak 52\allowbreak de\allowbreak eb\allowbreak 33\allowbreak c1}; \texttt{the-\allowbreak omega-\allowbreak institute/\allowbreak trureturing} at \texttt{e6\allowbreak eb\allowbreak 38\allowbreak 91\allowbreak 81\allowbreak 7c\allowbreak e8\allowbreak ea\allowbreak f6\allowbreak c0\allowbreak 75\allowbreak ed\allowbreak 8e\allowbreak ac\allowbreak 48\allowbreak 8c\allowbreak c3\allowbreak 4b\allowbreak 27\allowbreak 67}; \texttt{umaia1234/\allowbreak agentic-\allowbreak conjectures} at \texttt{96\allowbreak ea\allowbreak 00\allowbreak 39\allowbreak d9\allowbreak dc\allowbreak 3a\allowbreak 19\allowbreak 40\allowbreak b9\allowbreak d5\allowbreak ec\allowbreak 1c\allowbreak be\allowbreak 61\allowbreak 6e\allowbreak d5\allowbreak 8d\allowbreak 1d\allowbreak a2}; global GitHub (repositories, issues, and code, noting auto-generated sequence miners without proofs); GitLab; arXiv ($8$ queries); Crossref ($7$ queries); DataCite and Zenodo ($6$ queries); MathOverflow and MathSE ($10$ queries); and Isabelle AFP ($5$ entries in release \texttt{2026-10-26}). None surfaced an earlier proof or formalization of Bala's OEIS A377979 conjectures, $R_{3,1}(q)$, or Theorem~\ref{thm:strengthenings}(ii). Private repositories, unindexed pages, works under peer review, and endpoints that returned HTTP~429 rate-limit responses during the audit window (the Codeberg repository search API \texttt{/api/v1/repos/search} and the Exa free MCP tier) are not excluded, and zero priority claims are made.
+
+\section{Concluding remarks and questions}\label{sec:conclusion}
+
+Theorem~\ref{thm:strengthenings}(ii) and Remark~\ref{rem:persistence} show that within the even-denominator false-theta family $R_{a,\,0}(q) = \sum_{n \ge 0} q^{an}/(-q; q)_{2n}$, odd exponents $a = 2k + 1$ satisfy the uniform tail bound $|[q^d]R_{2k+1,\,0}(q)| \le 2^k$ for all $d > \lfloor k^2/2 \rfloor$, with subset-sum multiplicities in $P_k(X) = \prod_{i=1}^{k}(1 + X^{2i-1})$ separating the global $\{-1, 0, 1\}$ regime ($0 \le k \le 3$) from $k \ge 4$ ($[q^{67}]R_{9,0}(q) = 2$ and $|[q^d]R_{2k+1,0}(q)| \ge 2$ infinitely often), whereas at even step $a = 2$ Lean certifies $[q^6]R_{2,0}(q) = 2$ and finite prefix computations reach $556$ by $d = 60$ and $1{,}552{,}050{,}243 \approx 1.55 \times 10^9$ at $d = 400$ (leaving asymptotic unboundedness of $|[q^d]R_{2,0}(q)|$ open). Two further questions remain:
+\begin{enumerate}[leftmargin=2em]
+  \item \emph{Supremum of $|[q^d]R_{2k+1,\,0}(q)|$ above $\lfloor k^2/2 \rfloor$:} Define the full singleton-window lower bound over \emph{both} parities of $s$:
+  \[
+    M_k := \max_{0 \le s \le k^2} [X^s]P_k(X).
+  \]
+  In $G_0(X) = \sum_{j \ge 0}(X^{u_j} - X^{v_j})$ with $u_j = j(3j + 1)/2$, both even ($j = 4m$) and odd ($j = 4m + 2$) positive pentagonal exponents (and likewise both parities among $v_j$) occur infinitely often with flanking gaps exceeding $k^2$. Pairing any $s \in \{0, \dots, k^2\}$ with a sufficiently large isolated $u_j$ of the same parity gives $[q^{(u_j+s)/2}]R_{2k+1,\,0}(q) = (-1)^k [X^s]P_k(X)$, so $\sup_{d > \lfloor k^2/2 \rfloor}|[q^d]R_{2k+1,\,0}(q)| \ge M_k$. Restricting to even shifts $[X^{2m}]P_k(X)$ already fails at $k = 26$ ($\deg P_{26} = 676$), where $\max_{m \ge 0}[X^{2m}]P_{26}(X) = 343{,}683$ (at $2m = 336$) whereas $[X^{337}]P_{26}(X) = 343{,}711$ pairs with the isolated odd positive pentagonal exponent $u_{678} = 689{,}865$ at $j = 678$ to yield $[q^{345101}]R_{53,0}(q) = 343{,}711$. Does $\sup_{d > \lfloor k^2/2 \rfloor}|[q^d]R_{2k+1,\,0}(q)| = M_k$ hold for every $k \ge 0$, or can multi-term same-sign constructive interference inside $[2d - k^2,\, 2d]$ strictly exceed $M_k$?
+  \item \emph{Higher-modulus partial-Euler bisections:} Replacing $q^{2n(n+1)}\allowbreak\prod_{k \ge 2n+1}(1 - q^k)$ by $q^{pn(n+1)}\allowbreak\prod_{k \ge pn+1}(1 - q^k)$ for $p \ge 3$, for which step parameters and polynomial prefactors $(1 - q^r)$ do the resulting series admit finite linear decompositions into classical false-theta or bilateral theta series with bounded coefficients?
+\end{enumerate}
+
+\section*{Acknowledgements}
+
+The author thanks Peter Bala for contributing OEIS A377979, OEIS A379212, and his related false-theta and sister-sequence observations on OEIS A143062, A154293, A204221, and A268539, and thanks N.~J.~A.~Sloane, Michael Somos, Robert~G.~Wilson~v, Vincenzo Librandi, Vladimir Joseph Stephan Orlovsky, Weiyi Wang, and the maintainers of the OEIS, Lean~4, and Mathlib for the open mathematical infrastructure supporting this work.
+
+\section{Disclosure of AI assistance}\label{sec:ai}
+
+Google Antigravity (model \texttt{gemini-4-carbon}, Google DeepMind) carried out candidate screening, literature and code-forge prior-art sweeps, algebraic proof derivations, standalone Python verification scripts, Lean~4 formalization, and manuscript drafting under the direction of Lucas Daniel Flowers. Google Antigravity (model \texttt{gemini-4-neon}, Google DeepMind) performed an independent second-model read-only prior-art and scope audit, and OpenAI Codex CLI (model \texttt{gpt-6.2-sol}, OpenAI; distinct from internal production self-checks) completed two rounds of pre-submission mathematical, formal-scope, and metadata editorial review across all $25$ repository files and the rendered PDF (Round~1 identifying proof-exposition, module-mapping, fixture, and open-question fixes; Round~2 confirming those repairs and identifying the finite Rothe product factor in~\eqref{eq:rothe-finite-m}, the exact $k \le 3$ Lean proof-path and \texttt{Defs} $\to$ \texttt{FalseTheta} import-DAG descriptions, Table~\ref{tab:dichotomy} attribution, Slater/Jackson/Watson product normalizations, and Weiyi Wang and census refinements incorporated in this staged revision). No AI system is listed as an author, and the human author takes full responsibility for all mathematical and formal content.
+
+\section*{Code and data availability}
+
+{\setlength{\rightskip}{0pt plus 2.5em}This manuscript (\texttt{paper/\allowbreak oeis-\allowbreak a377979.\allowbreak pdf}, LaTeX source \texttt{paper/\allowbreak oeis-\allowbreak a377979.\allowbreak tex}, and Unicode Markdown twin \texttt{paper/\allowbreak oeis-\allowbreak a377979.\allowbreak md}; arXiv categories \texttt{math.NT}, \texttt{math.CO}; MSC 2020 Primary \texttt{11P84}, Secondary \texttt{05A30}, \texttt{11F27}, \texttt{33D15}, \texttt{13F25}, \texttt{68V20}) is co-released in December~2026 inside the repository snapshot alongside \texttt{Challenge.\allowbreak lean}, \texttt{Solution.\allowbreak lean}, \texttt{A377979/}, \texttt{comparator.\allowbreak json}, \texttt{formalization.\allowbreak yaml}, \texttt{CITATION.\allowbreak cff}, and \texttt{verify/\allowbreak check\_\allowbreak a377979.\allowbreak py}, staged during pre-submission review for public GitHub release at \url{https://github.com/lflowers01/oeis-a377979} prior to intake and archival in \url{https://github.com/PalomarArchive}.\par}
+
+\begin{thebibliography}{99}\setlength{\rightskip}{0pt plus 4em}
+
+\bibitem{AAR99}
+G.~E.~Andrews, R.~Askey, and R.~Roy,
+\emph{Special Functions},
+Encyclopedia of Mathematics and its Applications, vol.~71, Cambridge Univ. Press, Cambridge (1999), p.~591, Exercises~6(c)--(d).
+\href{https://doi.org/10.1017/CBO9781107325937}{doi:10.1017/CBO9781107325937}
+
+\bibitem{AFPPent26}
+Archive of Formal Proofs (Isabelle/HOL, release \texttt{2026-10-26}),
+\emph{Entries \texttt{Pentagonal\_Number\_Theorem}, \texttt{Combinatorial\_Q\_Analogues}, and \texttt{Euler\_Partition}},
+\url{https://isa-afp.org/release/afp-Pentagonal_Number_Theorem-2026-10-26.tar.gz},
+\url{https://isa-afp.org/release/afp-Combinatorial_Q_Analogues-2026-10-26.tar.gz}, and
+\url{https://isa-afp.org/release/afp-Euler_Partition-2026-10-26.tar.gz}.
+
+\bibitem{AFPRRTheta26}
+Archive of Formal Proofs (Isabelle/HOL, release \texttt{2026-10-26}),
+\emph{Entries \texttt{Rogers\_Ramanujan} and \texttt{Theta\_Functions}},
+\url{https://isa-afp.org/release/afp-Rogers_Ramanujan-2026-10-26.tar.gz} and
+\url{https://isa-afp.org/release/afp-Theta_Functions-2026-10-26.tar.gz}.
+
+\bibitem{Bala377979}
+P.~Bala,
+\emph{Sequence A377979 in The On-Line Encyclopedia of Integer Sequences}
+(authored Dec.~16, 2024; false-theta comment added Jan.~21, 2025; \texttt{revision = 19}, \texttt{2025-01-29T22:31:11-05:00}; together with \emph{Sequence A379212}, Dec.~18, 2024),
+\url{https://oeis.org/A377979} and \url{https://oeis.org/A379212}
+(retrieved Dec.~13, 2026; archived at \url{https://github.com/oeis/oeisdata/blob/21abb8ec2c2a8cb56f476f8920dcee872cfe4f7f/seq/A377/A377979.seq}, blob \texttt{41\allowbreak a6\allowbreak 32\allowbreak 75\allowbreak b1\allowbreak 72\allowbreak cc\allowbreak 7b\allowbreak 8c\allowbreak 9c\allowbreak d3\allowbreak bd\allowbreak fe\allowbreak e8\allowbreak 7f\allowbreak ba\allowbreak 51\allowbreak 36\allowbreak ea\allowbreak f3}, and \url{https://github.com/oeis/oeisdata/blob/21abb8ec2c2a8cb56f476f8920dcee872cfe4f7f/seq/A379/A379212.seq}).
+
+\bibitem{BKY10}
+B.~C.~Berndt, B.~Kim, and A.~J.~Yee,
+\emph{Ramanujan's lost notebook: Combinatorial proofs of identities associated with Heine's transformation or partial theta functions},
+J. Combin. Theory Ser. A \textbf{117} (2010), no.~7, 957--973 (Theorem~3.2).
+\href{https://doi.org/10.1016/j.jcta.2009.07.005}{doi:10.1016/j.jcta.2009.07.005}
+
+\bibitem{Euler48}
+L.~Euler,
+\emph{Introductio in Analysin Infinitorum},
+Tomus Primus, M.-M.~Bousquet, Lausanne (1748), Cap.~XVI, pp.~253--275.
+
+\bibitem{Fine88}
+N.~J.~Fine,
+\emph{Basic Hypergeometric Series and Applications},
+Mathematical Surveys and Monographs, vol.~27, American Mathematical Society, Providence, RI (1988), Secs.~9 and~14.
+\href{https://doi.org/10.1090/surv/027}{doi:10.1090/surv/027}
+
+\bibitem{Jackson28}
+F.~H.~Jackson,
+\emph{Examples of a generalization of Euler's transformation for power series},
+Messenger of Math. \textbf{57} (1928), 169--187.
+
+\bibitem{LeanProofIndex26}
+ChaloupeMusic (\texttt{ChaloupeMusic/\allowbreak lean-\allowbreak proof-\allowbreak index}),
+\emph{Cross-registry index of formalized Lean proofs} (commit \texttt{93\allowbreak c1\allowbreak 04\allowbreak 47\allowbreak 3b\allowbreak 54\allowbreak 01\allowbreak 9f\allowbreak 60\allowbreak a7\allowbreak 54\allowbreak 91\allowbreak e6\allowbreak 8d\allowbreak 61\allowbreak 9c\allowbreak 8b\allowbreak 67\allowbreak 55\allowbreak 54}, Dec.~9, 2026),
+\url{https://github.com/ChaloupeMusic/lean-proof-index/tree/93c104473b54019f60a75491e68d619c8b675554}.
+
+\bibitem{LLO26}
+K.~Lau, S.~Lee, and K.~Ono,
+\emph{Formalized $q$-series: The Rogers--Ramanujan Identities and Beyond},
+preprint (version~3, Aug.~14, 2026),
+\href{https://doi.org/10.48550/arXiv.2607.01544}{doi:10.48550/arXiv.2607.01544} (\href{https://arxiv.org/abs/2607.01544v3}{arXiv:2607.01544v3});
+Lean~4 repository \url{https://github.com/AxiomMath/RogersRamanujan/tree/dd2ad2fe532b84a189812a30e3d3aec15a87eb60}.
+
+\bibitem{LibrandiWilson}
+V.~Librandi and R.~G.~Wilson~v,
+\emph{Sequences A152749 (Dec.~31, 2009) and A244806 (Jul.~6, 2014) in The On-Line Encyclopedia of Integer Sequences},
+\url{https://oeis.org/A152749} and \url{https://oeis.org/A244806}
+(archived at \url{https://github.com/oeis/oeisdata/blob/21abb8ec2c2a8cb56f476f8920dcee872cfe4f7f/seq/A152/A152749.seq} and \url{https://github.com/oeis/oeisdata/blob/21abb8ec2c2a8cb56f476f8920dcee872cfe4f7f/seq/A244/A244806.seq}).
+
+\bibitem{Mathlib20}
+The mathlib Community,
+\emph{The Lean mathematical library},
+in \emph{Proceedings of the 9th ACM SIGPLAN International Conference on Certified Programs and Proofs (CPP 2020)}, ACM, New York (2020), 367--381.
+\href{https://doi.org/10.1145/3372885.3373824}{doi:10.1145/3372885.3373824}
+
+\bibitem{MSZ08}
+J.~Mc~Laughlin, A.~V.~Sills, and P.~Zimmer,
+\emph{Rogers--Ramanujan--Slater type identities},
+Electron. J. Combin. Dynamic Survey \textbf{DS15} (2008), 1--59, Eq.~(S.38), p.~16.
+\href{https://doi.org/10.37236/36}{doi:10.37236/36}
+
+\bibitem{OMA26}
+\texttt{lefttosolve2/\allowbreak open-\allowbreak math-\allowbreak agents},
+\emph{Lean~4 formalizations of sister sequences OEIS A268539 (\texttt{proofs/\allowbreak oeis-\allowbreak a268539.\allowbreak lean}, merged PRs~\texttt{\#68494} and~\texttt{\#147521}) and OEIS A154293 (\texttt{proofs/\allowbreak oeis-\allowbreak a154293.\allowbreak lean}, merged PR~\texttt{\#13223} on Pol/Mathar formulas, alongside open PR~\texttt{\#13197})}
+(commit \texttt{f6\allowbreak 8f\allowbreak 59\allowbreak b2\allowbreak 89\allowbreak 32\allowbreak dd\allowbreak f5\allowbreak 91\allowbreak 6b\allowbreak 36\allowbreak e9\allowbreak e8\allowbreak d6\allowbreak 78\allowbreak 6e\allowbreak 6d\allowbreak 0f\allowbreak 88\allowbreak b1}, Dec.~13, 2026),
+\url{https://github.com/lefttosolve2/open-math-agents/tree/f68f59b28932ddf5916b36e9e8d6786e6d0f88b1}.
+
+\bibitem{Orlovsky154293}
+V.~J.~S.~Orlovsky,
+\emph{Sequence A154293 in The On-Line Encyclopedia of Integer Sequences}
+(authored Jan.~6, 2009; comments by P.~Bala, Feb.~4, 2021, Dec.~12, 2024, and Jan.~21, 2025),
+\url{https://oeis.org/A154293} (archived at \url{https://github.com/oeis/oeisdata/blob/f2bf7df1b8db4aa91a1db6d8888f4c24ae095528/seq/A154/A154293.seq}, blob \texttt{92\allowbreak c5\allowbreak b3\allowbreak 3f\allowbreak ef\allowbreak 0c\allowbreak 94\allowbreak d6\allowbreak 99\allowbreak 85\allowbreak 5a\allowbreak b5\allowbreak d8\allowbreak 2a\allowbreak 4d\allowbreak b8\allowbreak 6b\allowbreak f9\allowbreak c7\allowbreak 88}).
+
+\bibitem{RamanujanLean26}
+\texttt{tomdif/\allowbreak Ramanujan\allowbreak Lean},
+\emph{Lean~4 Jacobi triple-product, quintuple-product, and theta modules \texttt{ALJacobi.\allowbreak lean}, \texttt{ALQuint.\allowbreak lean}, and \texttt{ALTheta.\allowbreak lean}}
+(commit \texttt{f8\allowbreak 0e\allowbreak da\allowbreak 88\allowbreak cf\allowbreak dc\allowbreak 57\allowbreak 3a\allowbreak b5\allowbreak 0c\allowbreak 1c\allowbreak cb\allowbreak 0c\allowbreak 67\allowbreak d4\allowbreak 17\allowbreak 96\allowbreak da\allowbreak 48\allowbreak 9c}, Dec.~3, 2026),
+\url{https://github.com/tomdif/RamanujanLean/tree/f80eda88cfdc573ab50c1ccb0c67d41796da489c}.
+
+\bibitem{Rogers17}
+L.~J.~Rogers,
+\emph{On two theorems of combinatory analysis and some allied identities},
+Proc. London Math. Soc. (2) \textbf{16} (1917), no.~1, 315--336.
+\href{https://doi.org/10.1112/plms/s2-16.1.315}{doi:10.1112/plms/s2-16.1.315}
+
+\bibitem{Rothe11}
+H.~A.~Rothe,
+\emph{Systematisches Lehrbuch der Arithmetik},
+Zweyter Theil, J.~A.~Barth, Leipzig (1811), Vorrede, pp.~xxix--xxx.
+
+\bibitem{Slater52}
+L.~J.~Slater,
+\emph{Further identities of the Rogers--Ramanujan type},
+Proc. London Math. Soc. (2) \textbf{54} (1952), no.~2, 147--167 (identities~\#38, \#39, \#83, and~\#86),
+\href{https://doi.org/10.1112/plms/s2-54.2.147}{doi:10.1112/plms/s2-54.2.147};
+together with L.~J.~Slater, Proc. London Math. Soc. (2) \textbf{53} (1951), no.~6, 460--475,
+\href{https://doi.org/10.1112/plms/s2-53.6.460}{doi:10.1112/plms/s2-53.6.460}.
+
+\bibitem{SloaneCross}
+N.~J.~A.~Sloane,
+\emph{Sequences A033577, A033578, and A268539 in The On-Line Encyclopedia of Integer Sequences}
+(A268539 authored Feb.~24, 2016, with comments by P.~Bala, Dec.~30, 2024 and Jan.~15, 2025),
+\url{https://oeis.org/A033577}, \url{https://oeis.org/A033578}, and \url{https://oeis.org/A268539}
+(archived at \url{https://github.com/oeis/oeisdata/blob/f2bf7df1b8db4aa91a1db6d8888f4c24ae095528/seq/A033/A033577.seq}, \url{https://github.com/oeis/oeisdata/blob/f2bf7df1b8db4aa91a1db6d8888f4c24ae095528/seq/A033/A033578.seq}, and \url{https://github.com/oeis/oeisdata/blob/f2bf7df1b8db4aa91a1db6d8888f4c24ae095528/seq/A268/A268539.seq}).
+
+\bibitem{SomosCross}
+M.~Somos,
+\emph{Sequences A143062 (Jul.~21, 2008; including comment by P.~Bala, Jan.~19, 2025) and A204221 (Jan.~13, 2012) in The On-Line Encyclopedia of Integer Sequences},
+\url{https://oeis.org/A143062} and \url{https://oeis.org/A204221}
+(archived at \url{https://github.com/oeis/oeisdata/blob/21abb8ec2c2a8cb56f476f8920dcee872cfe4f7f/seq/A143/A143062.seq} and \url{https://github.com/oeis/oeisdata/blob/5b5011d38bfd23c36436f477092753b174b3d91e/seq/A204/A204221.seq}).
+
+\bibitem{WangPent26}
+W.~Wang,
+\emph{Module \texttt{Mathlib/\allowbreak Combinatorics/\allowbreak Enumerative/\allowbreak Pentagonal/\allowbreak PowerSeries.\allowbreak lean} in \texttt{leanprover-community/\allowbreak mathlib4} (\texttt{v4.36.0})}
+(commit \texttt{fc\allowbreak 4f\allowbreak 59\allowbreak e5\allowbreak 77\allowbreak fe\allowbreak b1\allowbreak a4\allowbreak 95\allowbreak 66\allowbreak 71\allowbreak bc\allowbreak 04\allowbreak ac\allowbreak 18\allowbreak aa\allowbreak af\allowbreak 8c\allowbreak d8\allowbreak 42}),
+\url{https://github.com/leanprover-community/mathlib4/blob/fc4f59e577feb1a4956671bc04ac18aaaf8cd842/Mathlib/Combinatorics/Enumerative/Pentagonal/PowerSeries.lean}.
+
+\bibitem{Warnaar03}
+S.~O.~Warnaar,
+\emph{Partial theta functions. I.~Beyond the lost notebook},
+Proc. London Math. Soc. (3) \textbf{87} (2003), no.~2, 363--395,
+\href{https://doi.org/10.1112/s002461150201403x}{doi:10.1112/s002461150201403x};
+see also Indag. Math. (N.S.) \textbf{14} (2003), no.~3--4, 571--588,
+\href{https://doi.org/10.1016/s0019-3577(03)90061-9}{doi:10.1016/s0019-3577(03)90061-9}.
+
+\bibitem{Watson29}
+G.~N.~Watson,
+\emph{Theorems stated by Ramanujan (VII): Theorems on continued fractions},
+J. London Math. Soc. \textbf{4} (1929), no.~1, 39--48,
+\href{https://doi.org/10.1112/jlms/s1-4.1.39}{doi:10.1112/jlms/s1-4.1.39};
+for historical background on independent formulations of the quintuple product identity, see M.~D.~Hirschhorn,
+\emph{A generalisation of the quintuple product identity},
+J. Austral. Math. Soc. Ser. A \textbf{44} (1988), 42--45,
+\href{https://doi.org/10.1017/S1446788700031359}{doi:10.1017/S1446788700031359}.
+
+\end{thebibliography}
+
+\end{document}

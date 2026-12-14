@@ -1,0 +1,19 @@
+{
+  "challenge_module": "Challenge",
+  "solution_module": "Solution",
+  "theorem_names": [
+    "OeisA377979.partial_euler_exists_unique",
+    "OeisA377979.enumerator_and_false_theta_exists_unique",
+    "OeisA377979.bala_conjecture_1_bounded_coeffs",
+    "OeisA377979.bala_conjecture_2_sign_cycle",
+    "OeisA377979.bala_conjecture_3_quasi_polynomial",
+    "OeisA377979.bala_conjecture_4_rational_ogf",
+    "OeisA377979.bala_conjecture_5_false_theta_support",
+    "OeisA377979.bala_partial_euler_bilateral_theta_and_mod48",
+    "OeisA377979.bala_false_theta_exact_coeffs_and_alternating_signs",
+    "OeisA377979.bala_false_theta_companion_r31",
+    "OeisA377979.parametric_odd_false_theta_dichotomy",
+    "OeisA377979.bala_a377979_initial_values"
+  ],
+  "permitted_axioms": ["propext", "Classical.choice", "Quot.sound"]
+}
