@@ -1,5 +1,5 @@
 {
-  "generated_utc": "2026-12-14T02:49:21.759145+00:00",
+  "generated_utc": "2026-12-14T05:55:30.898389+00:00",
   "script": "check_a377979.py",
   "parameters": {
     "n_s": 2000,
@@ -11,7 +11,7 @@
     "overall_pass": true,
     "checks_passed": 14,
     "checks_total": 14,
-    "elapsed_seconds": 6.729,
+    "elapsed_seconds": 6.364,
     "checks": {
       "check_01_oeis_prefix_66": {
         "pass": true,

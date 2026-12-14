@@ -140,7 +140,7 @@ sources:
     note: >-
       Classical antecedent (p. 170, fifth equation) to the modulo-16 Rogers-Ramanujan-type
       product identity later cataloged as Slater (1952) identities #39 and #83 only, whose
-      (q^8; q^8)_inf Euler-product multiple at Q = q^8 gives the leading quintuple-product summand
+      (q; q)_inf-cleared fivefold product at Q = q^8 gives the leading quintuple-product summand
       J_1(q) cross-checked in verify/check_a377979.py.
   - title: "Theorems Stated by Ramanujan (VII): Theorems on Continued Fractions"
     authors:
@@ -168,7 +168,7 @@ sources:
     note: >-
       Classical Bailey-pair transformations (1951) and compendium of 130 Rogers-Ramanujan-Slater
       identities (1952): multiplying the Q = q^8 specializations of Slater's #39/#83 (antecedent
-      in Jackson 1928) and #38/#86 products by the Euler product (q^8; q^8)_inf gives J_1(q) and
+      in Jackson 1928) and #38/#86 product sides by (q; q)_inf (clearing denominators; equivalently, multiplying their four remaining numerator factors by (q^8; q^8)_inf) gives J_1(q) and
       -q^(-1) * J_2(q) (with the latter entering S(q) multiplied by -q) in verify/check_a377979.py;
       our Lean proof of S(q) bypasses Bailey tables via Rothe's finite Cauchy polynomial and
       Mathlib's pentagonalSeries.
@@ -487,20 +487,20 @@ automation:
       tool_setup: >-
         Google Antigravity (gemini-4-neon, Google DeepMind) performed an independent
         second-model read-only prior-art and scope audit across registries, OEIS, scholarly
-        indexes, Isabelle AFP, and GitHub.
+        indexes, Isabelle AFP, and GitHub, plus an interim read-only Round 3 confirmation check.
     - method: "agent"
       models:
         - "gpt-6.2-sol"
       framework: "OpenAI Codex CLI"
       tool_setup: >-
-        OpenAI Codex CLI (gpt-6.2-sol) completed independent Round 1 and Round 2 pre-submission
+        OpenAI Codex CLI (gpt-6.2-sol) completed independent Round 1, Round 2, and Round 4 pre-submission
         mathematical, formal-scope, and metadata editorial reviews across all 25 repository files,
         the rendered PDF, Table 1, and the standalone verifier on the staged snapshot prior to
         public release.
   notes: >-
     AI assistance was material across candidate screening, prior-art sweeps, proof
     construction, standalone computational verification, Lean 4 formalization, manuscript and
-    metadata preparation (Google Antigravity gemini-4-carbon and gemini-4-neon), and two completed
+    metadata preparation (Google Antigravity gemini-4-carbon and gemini-4-neon), and completed
     rounds of pre-submission editorial review (OpenAI Codex CLI gpt-6.2-sol). Lucas Daniel Flowers
     directed the research, set the verification gates, and takes full responsibility as the sole
     human author and maintainer; no AI system is listed in project.authors or
@@ -557,10 +557,10 @@ fidelity:
 review:
   status: "agent-reviewed"
   reviewers:
-    - "OpenAI Codex CLI (gpt-6.2-sol, Round 1 and Round 2 pre-submission mathematical, formal-scope, and metadata editorial reviews)"
+    - "OpenAI Codex CLI (gpt-6.2-sol, Round 1, Round 2, and Round 4 pre-submission mathematical, formal-scope, and metadata editorial reviews)"
   notes: >-
     (1) Second-provider pre-submission editorial reviews (completed 2026-12-13 on the staged
-    working tree prior to public GitHub push): OpenAI Codex CLI (gpt-6.2-sol) conducted two
+    working tree): OpenAI Codex CLI (gpt-6.2-sol) conducted
     read-only review rounds across all 25 working-tree files and the rendered PDF, independently
     recomputing all 84 values in Table 1, reproducing 14/14 positive checks and 13/13 rejected
     perturbations, and confirming zero hidden AI-detection instructions. Round 1 identified
@@ -583,12 +583,12 @@ review:
     d >= 12 split, restoring the direct Defs -> FalseTheta edge in Figure 1's import DAG, and
     adding d > floor(k^2/2) in Table 4 row #11); distinguishing Lean #11 witnesses from Python
     earliest-degree checks and 'infinitely many d' in Table 3 (escaping Markdown bars and
-    replacing 'blowup' descriptions in FalseTheta.lean and check_a377979.py); stating the
-    (q^8; q^8)_inf Euler-product and -q normalizations on Slater #39/#83 (Jackson 1928 antecedent
+    replacing unbounded-growth overstatements in FalseTheta.lean and check_a377979.py); stating the
+    (q; q)_inf-cleared fivefold product and -q normalizations on Slater #39/#83 (Jackson 1928 antecedent
     only) and #38/#86 without claiming exclusive origin for Watson's 1929 quintuple-product proof
     (cf. Hirschhorn 1988); and crediting Weiyi Wang by name on Pentagonal.PowerSeries, omitting
     unlinked local solver-account totals, recording Round 2 disposition, and aligning CITATION.cff
-    release metadata. All Round 1 and Round 2 items are incorporated in this staged revision.
+    release metadata. Round 4 confirmed all 12 Comparator declarations, Lake package configuration, and Round 2 fixes, and identified the Section 8 real-variable proof of coefficient unboundedness across positive even steps (kept outside Comparator #11) and the (q; q)_inf-cleared Slater denominator wording, all incorporated in this revision.
     (2) Internal production and prior-art self-checks (distinct from editorial review,
     2026-12-13/14): Google Antigravity (gemini-4-carbon) executed Lean v4.36.0 kernel replay
     (lean_gate.py and leanchecker across all 12 selected declarations with zero warnings and
@@ -596,7 +596,7 @@ review:
     controls), while Google Antigravity (gemini-4-neon) conducted a read-only prior-art audit
     across OEIS, Palomar, lean-proof-index, formal-conjectures, open-math-agents, math0,
     trureturing, agentic-conjectures, GitHub, GitLab, arXiv, Crossref, DataCite, Zenodo,
-    MathOverflow/MathSE, and Isabelle AFP (2026-10-26 release).
+    MathOverflow/MathSE, and Isabelle AFP (2026-10-26 release), plus an interim Round 3 confirmation check.
     (3) Human peer review and coverage boundary: No external human peer review has taken place
     yet; private repositories, unindexed pages, works under peer review, and rate-limited
     endpoints (Codeberg and Exa free-tier HTTP 429) cannot be ruled out, and no priority claim

@@ -10,7 +10,7 @@ wall-clock timing uses time.perf_counter()).
 Verifies:
   1. OEIS A377979 66-term published prefix, 84-cell Table 1 fixture (d = 0..13 across 6 series), & S(q) through q^N_S (default 2000).
   2. Step-1 Rothe + evalNegHom(pentagonalSeries) Master Identity I and even-degree bisection to S(q).
-  3. Classical (U_1, U_2) split, Schur-Bressoud q-binomial identity, and Q=q^8 quintuple-product decomposition ((q^8;q^8)_inf multiples of Slater #39/#83 [cf. Jackson 1928] and -q * Slater #38/#86; cf. Watson 1929).
+  3. Classical (U_1, U_2) split, Schur-Bressoud q-binomial identity, and Q=q^8 quintuple-product decomposition ((q;q)_inf-cleared fivefold product sides of Slater #39/#83 [cf. Jackson 1928] and -q * Slater #38/#86; cf. Watson 1929).
   4. Modulo-48 square-completion disjointness (48e + 1 = X^2, 48e - 23 = Y^2) and sole m=0 collision at e=1.
   5. Bala Conjecture 1 (Dec 16, 2024): [q^d] S(q) in {-1, 0, 1} for all d != 1, with [q^1] S(q) = -2.
   6. Bala Conjecture 2 (Dec 16, 2024): ++-- sign cycle from q^3 onward.
@@ -359,7 +359,7 @@ def run_all_checks(n_s: int = 2000, n_r: int = 600) -> Dict[str, object]:
         if acc != ([1] + [0] * deg_qb):
             qbin_ok = False
             break
-    # Q=q^8 quintuple-product decomposition S(q) = J_1(q) + J_2(q) up to min(n_s, 600): (q^8;q^8)_inf multiples of Slater #39/#83 (cf. Jackson 1928) and -q * Slater #38/#86 (cf. Watson 1929)
+    # Q=q^8 quintuple-product decomposition S(q) = J_1(q) + J_2(q) up to min(n_s, 600): (q;q)_inf-cleared fivefold product sides of Slater #39/#83 (cf. Jackson 1928) and -q * Slater #38/#86 (cf. Watson 1929)
     m_qp = min(n_s, 600)
     # J_1(q) = sum_{m in Z} (q^(12m^2+m) - q^(12m^2+7m+1)) = (q^8;q^8)(q^7;q^8)(q;q^8)(q^10;q^16)(q^6;q^16)
     J1_prod = qpoch_truncated(8, 8, None, -1, m_qp)
