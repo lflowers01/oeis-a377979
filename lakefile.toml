@@ -1,4 +1,4 @@
-name = "oeis-a377979"
+name = "oeisa377979"
 version = "1.0.0"
 defaultTargets = ["Challenge", "Solution"]
 

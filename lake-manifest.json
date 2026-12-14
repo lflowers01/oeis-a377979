@@ -91,6 +91,6 @@
    "inputRev": "v4.36.0",
    "inherited": true,
    "configFile": "lakefile.toml"}],
- "name": "oeis-a377979",
+ "name": "oeisa377979",
  "lakeDir": ".lake",
  "fixedToolchain": false}
